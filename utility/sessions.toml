@@ -663,7 +663,7 @@ guiding = "pulse (PHD2)"
 records = []
 notes = ""
 
-[sessions."lanzasteve_Beta8.0_10_22"]
+[sessions."steve.Beta8.0_10_22"]
 logs = ["alpaca.lanzasteve_Beta8.0_11_03_a1_alpaca.log"]
 t_from = "2026-10-22 21:01"
 t_to = "2026-10-23 00:58"
@@ -673,7 +673,7 @@ guiding = "pulse (PHD2)"
 records = ["pec"]
 notes = ""
 
-[sessions."lanzasteve_Beta8.0_11_02"]
+[sessions."steve.Beta8.0_11_02"]
 logs = ["alpaca.lanzasteve_Beta8.0_11_03_a1_alpaca.log"]
 phd2 = "alpaca.lanzasteve_Beta8.0_11_03_a1_PHD2_GuideLog_2026-11-02_193340.txt"
 nina = ["alpaca.lanzasteve_Beta8.0_11_03_a1_Nina_420261102-193249-3.2.0.9001.7828-202611.log"]
@@ -685,7 +685,7 @@ guiding = "pulse (PHD2)"
 records = ["pec"]
 notes = ""
 
-[sessions."lanzasteve_Beta8.0_11_03"]
+[sessions."steve.Beta8.0_11_03"]
 logs = ["alpaca.lanzasteve_Beta8.0_11_03_a1_alpaca.log"]
 phd2 = "alpaca.lanzasteve_Beta8.0_11_03_a1_PHD2_GuideLog_2026-11-03_194900.txt"
 nina = ["alpaca.lanzasteve_Beta8.0_11_03_a2_Nina_20261103-194809-3.2.0.9001.15008-202611.log", "alpaca.lanzasteve_Beta8.0_11_03_a3_Nina_20261103-233901-3.2.0.9001.13032-202611.log"]
@@ -696,3 +696,59 @@ driver = "v2.2.0 Beta 8.0"
 guiding = "pulse (PHD2)"
 records = ["pec"]
 notes = ""
+
+[sessions."steve.Beta8.0_11_19"]
+logs = ["alpaca.steve.Beta8.0_11_19_a*.log"]
+phd2 = "alpaca.steve.Beta8.0_11_19_a1_PHD2_GuideLog_2026-11-19_194709.txt"
+date = "2026-11-19"
+driver = "v2.2.0 Beta 8.0"
+guiding = "pulse (PHD2) + sync"
+records = ["pec", "sg", "sync"]
+notes = "whole night: generic (off) profile, worm profile test 22:59-23:24, 400mm profile (M3 only) 23:40-00:40, off again after"
+
+[sessions."steve.Beta8.0_11_19_no_profile"]
+logs = ["alpaca.steve.Beta8.0_11_19_a*.log"]
+phd2 = "alpaca.steve.Beta8.0_11_19_a1_PHD2_GuideLog_2026-11-19_194709.txt"
+date = "2026-11-19"
+driver = "v2.2.0 Beta 8.0"
+guiding = "pulse (PHD2) + sync"
+records = ["pec", "sg", "sync"]
+t_to = "2026-11-19 22:42"
+notes = "before the worm profile test: generic profile (all motors off), PHD2 pulse guiding 20:18-22:09"
+
+[sessions."steve.Beta8.0_11_19_profile_on"]
+logs = ["alpaca.steve.Beta8.0_11_19_a*.log"]
+phd2 = "alpaca.steve.Beta8.0_11_19_a1_PHD2_GuideLog_2026-11-19_194709.txt"
+date = "2026-11-19"
+driver = "v2.2.0 Beta 8.0"
+guiding = "pulse (PHD2) + sync"
+records = ["pec", "sg", "sync"]
+t_from = "2026-11-19 23:40:46"
+t_to = "2026-11-20 00:40:37"
+notes = "400mm F5.6 profile in use (M3 duplex 68\" @46, M1/M2 off); PHD2 recalibrated 23:39-23:46; poor guiding"
+
+[sessions."steve.Beta8.0_11_19_profile_rejected"]
+logs = ["alpaca.steve.Beta8.0_11_19_a*.log"]
+phd2 = "alpaca.steve.Beta8.0_11_19_a1_PHD2_GuideLog_2026-11-19_194709.txt"
+date = "2026-11-19"
+driver = "v2.2.0 Beta 8.0"
+guiding = "pulse (PHD2) + sync"
+records = ["pec", "sg", "sync"]
+t_from = "2026-11-20 00:40:38"
+notes = "after the profile was rejected (generic, off); briefly re-approved 01:03:20-01:05:33"
+
+[sessions."steve.Beta8.0_11_22"]
+logs = ["alpaca.steve.Beta8.0_11_22_a*.log"]
+date = "2026-11-22"
+driver = "v2.2.0"
+guiding = "pulse (PHD2)"
+records = ["pec"]
+notes = ""
+
+[sessions."steve.Beta8.0_11_23"]
+logs = ["alpaca.steve.Beta8.0_11_23_a*.log"]
+date = "2026-11-23"
+driver = "v2.2.0"
+guiding = "none"
+records = []
+notes = "runaway/home-into-ground incident: tracking 19:29, abort 19:59, Polaris silent 20:02:41 (Wi-Fi gone ~5 min), reconnect 20:07:57 mount moving, ResetAxes 20:08:33, LIMIT M3 zeta 270 20:08:53, Find Home 20:09:46. No PECLOG (note a2 is the earlier file)"
