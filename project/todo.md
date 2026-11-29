@@ -405,8 +405,6 @@ Validate against INDI's own driver compliance/test tooling (the INDI analogue of
 - `control*.py`, `speed_controller.py`, `kinematics_mac.py`, `ble_service.py`, `join_wifi.py` and `tracking_restore.py` exist because the Polaris has no closed-loop goto/tracking of its own. An OnStepX mount does its own kinematics, tracking, PEC and meridian flips, so most of this stack does not apply to it.
 
 ### Proposed structure
-Python packages can't contain hyphens, so the folder is `benro_polaris` (the docs folder can stay `benro-polaris`).
-
 ```
 driver/
   core/          Alpaca server and plumbing: app_api, app_web, app_socket, discovery_alpaca,
@@ -419,18 +417,18 @@ driver/
     base.py      MountBackend interface + Capabilities (can_park, can_pulse_guide, has_rotator,
                  does_own_tracking, needs_driver_kinematics, connection types, ...)
     registry.py  Maps config "type" -> backend class
-    benro_polaris/  polaris.py, ble_service, join_wifi, control*, speed_controller,
-                    kinematics_mac, tracking_restore, Polaris-only actions and config schema
+    polaris/     polaris.py, ble_service, join_wifi, control*, speed_controller,
+                 kinematics_mac, tracking_restore, Polaris-only actions and config schema
     onstepx/     LX200 extended-command client over TCP (WiFi), USB serial and Bluetooth;
                  profiles/sal33.toml for SAL-33 defaults (ports, rates, limits)
     simulator/   In-process mount for tests, ConformU and Pilot development
 ```
 
 ### Design decisions to make
-- **Flavours vs one build:** prefer one codebase with backends chosen at runtime from config, over per-mount builds or branches. Use optional dependency groups in `pyproject.toml` (e.g. `[benro-polaris]` pulls in BLE; `[onstepx]` pulls in pyserial) so a Pi image can stay lean.
+- **Flavours vs one build:** prefer one codebase with backends chosen at runtime from config, over per-mount builds or branches. Use optional dependency groups in `pyproject.toml` (e.g. `[polaris]` pulls in BLE; `[onstepx]` pulls in pyserial) so a Pi image can stay lean.
 - **One mount or several at once:** Alpaca already supports multiple devices of a type (`/api/v1/telescope/0`, `/1`, ...). Model config as a list of devices (`[[devices]]` tables with `type`, `device_number`, connection settings and a profile) so running a Polaris and a SAL-33 side by side, or a mount plus a camera, is a config change rather than a code change. Decide whether v3.0 ships single-mount first and multi-mount later.
 - **Interface shape:** what the `MountBackend` exposes (goto, sync, abort, tracking and rates, pulse guide, park/home, axis rates, position stream for the Pilot socket) and how capabilities flow up to `devices/telescope.py` so `CanXxx` properties are answered per backend.
-- **Driver-side control stack:** keep Polaris kinematics/PID/Kalman/PEC inside `mounts/benro_polaris`. For OnStepX, delegate to the mount's own firmware and only add driver-side features where they add value (e.g. orbital tracking, pano, alignment model checks).
+- **Driver-side control stack:** keep Polaris kinematics/PID/Kalman/PEC inside `mounts/polaris`. For OnStepX, delegate to the mount's own firmware and only add driver-side features where they add value (e.g. orbital tracking, pano, alignment model checks).
 - **Actions namespace:** introduce generic `Mount:` actions for cross-mount features (MoveAxis, SlewRelative, Pano, Restart/Stop driver) and keep `Polaris:` for Polaris-only ones. Keep `Polaris:` aliases for the generic actions for one release so existing NINA sequences and scripts keep working.
 - **Config migration:** move `polaris_*` keys under a Polaris device table, with automatic migration of existing `config.toml` files on first run.
 - **Rotator:** the Polaris "rotator" is the astro-head roll axis; on a SAL-33 there is none. Rotator devices should be registered only when a backend (or a separate device) provides one.
@@ -443,7 +441,7 @@ driver/
 - Check ConformU against a simulator backend early, to keep the Alpaca layer honest while it is being moved.
 
 ### Phase 1 — Extract the Polaris Backend (no behaviour change)
-Create `core/`, `devices/`, `common/` and `mounts/benro_polaris/`, move files, and put `Polaris` behind `MountBackend`. `devices/telescope.py` and `rotator.py` talk only to the interface. All existing unit tests, ConformU and Pilot flows must pass unchanged. Add the simulator backend.
+Create `core/`, `devices/`, `common/` and `mounts/polaris/`, move files, and put `Polaris` behind `MountBackend`. `devices/telescope.py` and `rotator.py` talk only to the interface. All existing unit tests, ConformU and Pilot flows must pass unchanged. Add the simulator backend.
 
 ### Phase 2 — Config and Capabilities
 Introduce the `[[devices]]` config model with migration from today's `config.toml`, the backend registry, and a capabilities endpoint the Pilot reads at connect.
