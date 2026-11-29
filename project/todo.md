@@ -442,13 +442,17 @@ Each `product.py` is a short declaration: display name and manufacturer, the Alp
 - **Several products at once:** the model allows it (Alpaca supports `/api/v1/telescope/0`, `/1`, ...), but decide whether v3.0 ships one product at a time and adds concurrent products in v3.x.
 - **Interface size:** keep each device interface to what the generic Alpaca device actually calls (goto, sync, abort, tracking and rates, pulse guide, park/home, axis rates, position for the status stream), derived from today's usage rather than designed up front.
 - **Connection ownership:** a product owns its connection; its Alpaca devices share it. The product connects when its first device connects and disconnects after the last.
-- **Driver-side control stack:** keep Polaris kinematics/PID/Kalman/PEC inside `products/polaris`. For OnStepX, rely on the mount's firmware and add driver-side features only where they help users (e.g. orbital tracking, pano).
+- **Who controls the motion (outer vs inner loop):** the Driver owns *where to point and how fast* (coordinate frames, orbitals, model corrections, pano, trajectory); the product's firmware owns *making the motors do it* where it can (stepping, limits, meridian flips, cable-snag, park/home, pointing memory, pulse-guide timing). For the Polaris the Driver must do both, so the Kalman/PID/speed-controller inner loop stays in `products/polaris`. For OnStepX, offer two modes:
+    - **Native (default):** OnStepX does goto, sidereal tracking and guiding; the Driver reads positions back and computes all three frames for the dashboard, so the UI matches the Polaris.
+    - **Driver-guided:** for orbitals, satellites and other non-sidereal or frame-specific tracking, the Driver computes the trajectory and streams per-axis rate updates; OnStepX keeps stepping smoothly between updates.
+    Consistent dashboards need consistent telemetry, not the same control loop. Split today's control code accordingly: frames, orbitals, trajectory planning and alignment corrections move to `common/`; Polaris motor estimation and control stay product-specific. Use either OnStepX's pointing model or the Driver's alignment correction, not both.
 - **Actions:** generic `Mount:` actions for cross-product features (MoveAxis, SlewRelative, Pano, Restart/Stop driver), `Polaris:` for Polaris-only ones, with `Polaris:` aliases for the generic actions kept for one release.
 - **Config migration:** move `polaris_*` keys into a Polaris `[[products]]` entry, migrating existing `config.toml` files automatically on first run.
 - **Rotator:** the Polaris rotator is the astro-head roll axis; a SAL-33 has none, so a Rotator device is registered only when a product provides one.
 
 ### Phase 0 — Risk Reduction Prototypes
 - Write a minimal OnStepX LX200 client outside the driver and drive a real SAL-33 over WiFi (port 9999) and USB: connect, read RA/Dec and status, goto, sync, abort, tracking on/off, pulse guide, park. Confirm the extended commands needed against OnStepX docs and the `SAL_XB1` config (see `project/sal-33/`).
+- Check OnStepX's command set for signed, finely adjustable per-axis rates, and measure command latency and position-readback rate over WiFi and USB. On the same night, compare guiding RMS and tracking smoothness for native tracking against Driver-guided rate streaming, to decide where Driver-guided mode is worth offering.
 - Map every `Polaris` call made from `telescope.py`, `rotator.py`, `discovery_alpaca.py` and the socket/status stream, to derive the telescope and rotator interfaces from real usage.
 - Inventory every `Polaris:` action and every Pilot page/store that uses one, and tag each as generic or Polaris-only.
 - Run ConformU against a simulator product early, to keep the Alpaca layer honest while it is being moved.
@@ -474,4 +478,4 @@ Per-product setup docs (move the SAL-33 placeholder docs from `project/sal-33/` 
 ### Open Questions
 - Rename the project/driver for v3 (it is no longer Benro-only), or keep the name and add multi-product branding?
 - One product at a time in v3.0 with concurrent products in v3.x, or concurrent from the start?
-- Which existing driver-side features (pano, orbital tracking, alignment model, backlash) should be offered on OnStepX products, and which defer to the mount firmware?
+- Which existing driver-side features (pano, orbital tracking, alignment model, backlash) should be offered on OnStepX products, and which defer to the mount firmware? Phase 0's native vs Driver-guided comparison should settle most of this.
