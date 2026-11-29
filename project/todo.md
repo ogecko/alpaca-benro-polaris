@@ -492,7 +492,18 @@ Run more than one product concurrently (two mounts, or a mount plus a camera or 
 ### Phase 6 — Docs, Packaging and Release
 Per-product setup docs (move the SAL-33 placeholder docs from `project/sal-33/` into `docs/`), optional dependency groups, installer and Pi image options, and release checklist updates (ConformU per product).
 
+### Project Rename and Launch (v3 release)
+Keep one repo and **rename it at the v3 release** (when SAL-33 support ships), rather than cloning into a new `ogecko/alpaca-pilot` project. A rename keeps history, issues, stars, releases and contributors, and GitHub redirects the old repo URL and git remotes. A clone would split issues, releases and stars, and Polaris fixes would need porting between repos.
+- [ ] **Docs on a custom domain first:** GitHub Pages does *not* redirect after a repo rename, so `ogecko.github.io/alpaca-benro-polaris/...` links (Kickstarter, Discord, Cloudy Nights, release notes) would break. Move the docs to a custom domain well before the rename so it is invisible to readers.
+- [ ] **Never recreate the old repo name** (e.g. to host redirect pages): that permanently cancels GitHub's redirects for git and web links.
+- [ ] **Choose the name:** "Alpaca Pilot" is the natural choice (already the app name users see). Check it is free on GitHub, PyPI and Docker Hub and doesn't clash with ASCOM's Alpaca branding.
+- [ ] **Keep the Polaris prominent:** "Benro Polaris" remains the strongest search term and user base; organise docs by product (Benro Polaris, MLAstro SAL-33) so existing users find their pages first.
+- [ ] **Kickstarter:** campaigns can't be renamed; post an update announcing v3, the new name and SAL-33 support, with links to the new docs.
+- [ ] **Discord:** optionally rename the server; add per-product channels (`#polaris`, `#sal-33`).
+- [ ] **Cloudy Nights:** announce in the official SAL-33 thread (MLAstro is active there; this replaces their closed-source ASCOM driver).
+- [ ] **Names inside the software:** rename over a release with backwards-compatible aliases, not on rename day: Pi service `polaris-driver.service`, Windows install folder, Docker image names, `ap.local` mDNS name, `Polaris:` actions. Alpaca device names shown in NINA become per product under this goal anyway.
+
 ### Open Questions
-- Rename the project/driver for v3 (it is no longer Benro-only), or keep the name and add multi-product branding?
+- Final project name (see Project Rename and Launch): "Alpaca Pilot" or another?
 - One product at a time in v3.0 with concurrent products in v3.x, or concurrent from the start?
 - Which existing driver-side features (pano, orbital tracking, alignment model, backlash) should be offered on OnStepX products, and which defer to the mount firmware? Phase 0's native vs Driver-guided comparison should settle most of this.
