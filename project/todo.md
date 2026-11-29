@@ -460,6 +460,23 @@ Each `product.py` is a short declaration: display name and manufacturer, the Alp
 ### Phase 1 — Extract the Polaris Product (no behaviour change)
 Create `alpaca/`, `alpaca/devices/`, `common/` and `products/polaris/`, move files, and put the Polaris behind the telescope and rotator interfaces. The generic devices talk only to the interfaces. All existing unit tests, ConformU and Pilot flows must pass unchanged. Add the simulator product.
 
+#### State split for `polaris.py`
+Two kinds of state live in different places: what the client asked for (targets, rates, guide rates, connected clients) belongs to the Alpaca device; what the hardware is actually doing (position, slewing, tracking, parked) belongs to the product, and devices read it through the interface. Devices never keep their own copy of hardware truth (today's duplicated flags, e.g. `_tracking` vs `_tracking_in_benro`, are where sync bugs come from).
+
+| Home | State from `Polaris.__init__` |
+| --- | --- |
+| **Driver-wide site and clock** (`common/`, one per Driver, shared by all products) | `_sitelatitude`, `_sitelongitude`, `_siteelevation`, `_sitepressure`, `_observer`, `_siderealtime` |
+| **`alpaca/devices/telescope.py`** (client-set values and Alpaca bookkeeping) | `_targetrightascension`, `_targetdeclination`, `_trackingrate`, `_rightascensionrate`, `_declinationrate`, `_guideraterightascension`, `_guideratedeclination`, `_slewsettletime`, `_focallength`, `_focalratio`, `_aperturediameter`, `_aperturearea`, `_equatorialsystem`, `_alignmentmode`, `_doesrefraction`, `_connections`, `_supportedactions` (generic plus the product's) |
+| **`alpaca/devices/rotator.py`** | `_targetpositionangle`, `_rotator_reverse`, and its share of `_connections` |
+| **Derived, not stored** | All `_can*` flags, `_axisrates`, `_trackingrates`, `_axis_ASCOM_slewing_rates`: answered from the product's capabilities |
+| **Shared pointing layer** (`common/`, computed once per product, read by telescope, rotator and the Pilot dashboard) | `_rightascension`, `_declination`, `_altitude`, `_azimuth`, `_roll`, `_rotation`, `_parallactic_angle`, `_position_angle`, the `_p_*` predicted values, `_history`, and the alignment corrections `_aim_*`, `_adj_*`, `_adj_sync_*`, `_N_point_alignment_results` |
+| **Product state, exposed through the interface** | `_connected`, `_connecting`, `_tracking`, `_slewing`, `_gotoing`, `_rotating`, `_atpark`, `_athome`, `_sideofpier`, `_ispulseguiding`, and the completion events `_goto_complete_event`, `_rotate_complete_event`, `_slew_complete_event` |
+| **`products/polaris/` only** | Comms: `_reader`, `_writer`, `_response_queues`, `_polaris_msg_re`, `_polaris_mode`, `_polaris_L_bracket`, 517/518 message timing, `_reconnect_now`, `_ble`, `_network_*`. Device info: `_battery_*`, `_polaris_*_ver`, `_compassed`, `_aligned`, `_aligning`, `_tracking_in_benro`, `_eq_mode_live`. Motor estimation and control: `_q1`, `_motorQ_state`, `_cameraQ_pv`, `_zeta_*`, `_theta_*`, `_alpha_state`, `_omega_*`, `_lota_meas`, `_kf`, `_pid`, `_speed_v2`, `_motors`, `_cm`, `_sm`, worm test state, `_restore_checked` |
+
+- **Shared pointing layer = consistent dashboard:** the product reports only raw position (Alt/Az/roll for the Polaris, axis positions for OnStepX); the shared layer produces all three frames and applies alignment corrections, so every product's dashboard looks the same.
+- **Polaris rotator** is a thin view onto the same Polaris product: it keeps its target and reverse setting and reads roll from the product. Products without a rotator (SAL-33) simply don't provide one.
+- **Move it in steps:** Alpaca devices first take ownership of client-set values while reading everything else through a thin wrapper around today's `Polaris`; then move the pointing layer out of `polaris.py`/`control.py` one group at a time, keeping all tests and ConformU green at each step.
+
 ### Phase 2 — Products in Config and Pilot
 Introduce `[[products]]` config with migration from today's `config.toml`, product declarations, and the endpoint the Pilot reads at connect. Pilot shows pages by product, with the Polaris as the only real product.
 
