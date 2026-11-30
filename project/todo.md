@@ -392,16 +392,16 @@ Package as a systemd service alongside `polaris-driver.service`, and write INDI/
 ### Phase 5 — Compliance Validation
 Validate against INDI's own driver compliance/test tooling (the INDI analogue of ConformU) and add to the release checklist.
 
-## 9. Product-Based, Multi-Device Architecture (next product: SAL-33)
+## 9. Equipment-Based, Multi-Device Architecture (next: SAL-33)
 
-**Goal:** Refactor the Alpaca Driver and Alpaca Pilot so the Benro Polaris becomes one supported product among several, with the MLAstro SAL-33 as the second. The user chooses the products they own, and the Alpaca devices, features and Pilot pages they get follow from those products. This is the structural work that Goal 2 (LX200/OnStepX protocol support) depends on, and it leaves room for other Alpaca device types (rotators, cameras, switches, focusers) without over-engineering for them now. Placeholder docs for the SAL-33 are in `project/sal-33/` (user manual, forum notes, pin map).
+**Goal:** Refactor the Alpaca Driver and Alpaca Pilot so the Benro Polaris becomes one supported piece of equipment among several, with the MLAstro SAL-33 as the second. The user chooses the equipment they own, and the Alpaca devices, features and Pilot pages they get follow from that equipment. This is the structural work that Goal 2 (LX200/OnStepX protocol support) depends on, and it leaves room for other Alpaca device types (rotators, cameras, switches, focusers) without over-engineering for them now. Placeholder docs for the SAL-33 are in `project/sal-33/` (user manual, forum notes, pin map).
 
-**Benefits:** One driver and one Pilot for several products, so SAL-33 support doesn't mean a fork. Users never configure device types or device numbers: they add "Benro Polaris" or "MLAstro SAL-33" and get the right devices and pages. Similar products (WD-20E, FG-17, AM5N) become thin products over shared OnStepX code. Sets up Goals 4 (Camera) and 8 (INDI) to sit on generic device interfaces rather than Polaris internals.
+**Benefits:** One driver and one Pilot for several pieces of equipment, so SAL-33 support doesn't mean a fork. Users never configure device types or device numbers: they add "Benro Polaris" or "MLAstro SAL-33" and get the right devices and pages. Similar mounts (WD-20E, FG-17, AM5N) become thin equipment entries over shared OnStepX code. Sets up Goals 4 (Camera) and 8 (INDI) to sit on generic device interfaces rather than Polaris internals.
 
 ### Principles
-- **User perspective first:** the user's choice of products drives everything. The Driver derives which Alpaca devices to expose, with what capabilities and actions; the Pilot shows only the pages and controls those products support.
-- **Three layers, no more:** generic Alpaca devices (one per device type), products (what the user owns), and shared code under products where several need it. No separate transport or framework layers until a second product actually needs them.
-- **Composition, not subclassing:** the generic Alpaca `Telescope` holds a product-supplied implementation of a small interface. There is no `PolarisTelescope(Telescope)` subclass.
+- **User perspective first:** the user's choice of equipment drives everything. The Driver derives which Alpaca devices to expose, with what capabilities and actions; the Pilot shows only the pages and controls that equipment supports.
+- **Three layers, no more:** generic Alpaca devices (one per device type), equipment (what the user owns), and shared code under `equipment/` where several need it. No separate transport or framework layers until a second piece of equipment actually needs them.
+- **Composition, not subclassing:** the generic Alpaca `Telescope` holds an equipment-supplied implementation of a small interface. There is no `PolarisTelescope(Telescope)` subclass.
 - **No behaviour change for Polaris users** until the SAL-33 lands; existing configs, NINA sequences and scripts keep working.
 
 ### Current coupling (what has to move)
@@ -415,95 +415,95 @@ Validate against INDI's own driver compliance/test tooling (the INDI analogue of
 driver/
   alpaca/          Alpaca server and plumbing: app_api, app_web, app_socket, discovery,
                    management, config, log, exceptions, shr
-    devices/       Generic Alpaca devices, each with the small interface a product implements:
+    devices/       Generic Alpaca devices, each with the small interface an equipment module implements:
                    telescope.py (ITelescopeV3), rotator.py; later camera.py, switch.py, focuser.py
-  products/
-    polaris/       product.py (what it provides), the Polaris session (polaris.py, ble_service,
+  equipment/
+    polaris/       equipment.py (what it provides), the Polaris session (polaris.py, ble_service,
                    join_wifi), telescope and rotator implementations, control*, speed_controller,
                    kinematics_mac, tracking_restore, Polaris-only actions and settings
     onstepx/       Shared OnStepX code: LX200 extended-command client over TCP, USB serial and
                    Bluetooth, telescope implementation; later focuser/rotator/switch
-    sal33/         product.py: SAL-33 over onstepx, with its defaults (ports, rates, limits,
+    sal33/         equipment.py: SAL-33 over onstepx, with its defaults (ports, rates, limits,
                    load chart) and SAL-33-specific Pilot pages
-    simulator/     In-process product for tests, ConformU and Pilot development
-  common/          Product-agnostic astronomy: quaternion, kinematics (shared parts), orbitals,
+    simulator/     In-process equipment for tests, ConformU and Pilot development
+  common/          Equipment-agnostic astronomy: quaternion, kinematics (shared parts), orbitals,
                    catalog, presets, gps_receiver, stellarium/SynScan
 ```
 
-Each `product.py` is a short declaration: display name and manufacturer, the Alpaca devices it provides (e.g. Polaris: telescope + rotator; SAL-33: telescope), capabilities (can park, can pulse guide, does its own tracking, ...), the Device Actions it adds, its connection settings, and the Pilot features to show.
+Each `equipment.py` is a short declaration: display name and manufacturer, the Alpaca devices it provides (e.g. Polaris: telescope + rotator; SAL-33: telescope), capabilities (can park, can pulse guide, does its own tracking, ...), the Device Actions it adds, its connection settings, and the Pilot features to show.
 
 ### How the user sees it
-- **Driver:** `config.toml` holds a list of `[[products]]` (product type, name, connection settings). On start-up the Driver creates each product and registers its Alpaca devices with stable device numbers. NINA and other clients see ordinary Telescope/Rotator devices.
-- **Pilot:** at connect, the Pilot asks the Driver which products are configured and what each provides. Connect, Dashboard and Setup show only the matching pages and controls (e.g. BLE pairing and PID/Kalman analysis for a Polaris; firmware, driver currents and limits for a SAL-33). Adding a product is a Pilot setup step, not a config file edit.
-- **Pilot code mirrors the data, not the Python classes:** generic stores per Alpaca device type, plus a feature module per product (`features/polaris/`, `features/sal33/`) that registers its pages and widgets. Status stream messages are tagged by device so one dashboard can show more than one.
+- **Driver:** `config.toml` holds a list of `[[equipment]]` (equipment type, name, connection settings). On start-up the Driver creates each piece of equipment and registers its Alpaca devices with stable device numbers. NINA and other clients see ordinary Telescope/Rotator devices.
+- **Pilot:** at connect, the Pilot asks the Driver which equipment is configured and what each provides. Connect, Dashboard and Setup show only the matching pages and controls (e.g. BLE pairing and PID/Kalman analysis for a Polaris; firmware, driver currents and limits for a SAL-33). Adding equipment is a Pilot setup step, not a config file edit.
+- **Pilot code mirrors the data, not the Python classes:** generic stores per Alpaca device type, plus a feature module per equipment type (`features/polaris/`, `features/sal33/`) that registers its pages and widgets. Status stream messages are tagged by device so one dashboard can show more than one.
 
 ### Design decisions to make
-- **One build:** one codebase with products chosen at runtime from config, not per-product builds or branches. Optional dependency groups in `pyproject.toml` (e.g. `[polaris]` pulls in BLE, `[onstepx]` pulls in pyserial) keep a Pi image lean.
-- **Several products at once:** the model allows it (Alpaca supports `/api/v1/telescope/0`, `/1`, ...), but decide whether v3.0 ships one product at a time and adds concurrent products in v3.x.
+- **One build:** one codebase with equipment chosen at runtime from config, not per-equipment builds or branches. Optional dependency groups in `pyproject.toml` (e.g. `[polaris]` pulls in BLE, `[onstepx]` pulls in pyserial) keep a Pi image lean.
+- **Several pieces of equipment at once:** the model allows it (Alpaca supports `/api/v1/telescope/0`, `/1`, ...), but decide whether v3.0 ships one piece of equipment at a time and adds concurrent equipment in v3.x.
 - **Interface size:** keep each device interface to what the generic Alpaca device actually calls (goto, sync, abort, tracking and rates, pulse guide, park/home, axis rates, position for the status stream), derived from today's usage rather than designed up front.
-- **Connection ownership:** a product owns its connection; its Alpaca devices share it. The product connects when its first device connects and disconnects after the last.
-- **Who controls the motion (outer vs inner loop):** the Driver owns *where to point and how fast* (coordinate frames, orbitals, model corrections, pano, trajectory); the product's firmware owns *making the motors do it* where it can (stepping, limits, meridian flips, cable-snag, park/home, pointing memory, pulse-guide timing). For the Polaris the Driver must do both, so the Kalman/PID/speed-controller inner loop stays in `products/polaris`. For OnStepX, offer two modes:
+- **Connection ownership:** each piece of equipment owns its connection; its Alpaca devices share it. It connects when its first device connects and disconnects after the last.
+- **Who controls the motion (outer vs inner loop):** the Driver owns *where to point and how fast* (coordinate frames, orbitals, model corrections, pano, trajectory); the equipment's firmware owns *making the motors do it* where it can (stepping, limits, meridian flips, cable-snag, park/home, pointing memory, pulse-guide timing). For the Polaris the Driver must do both, so the Kalman/PID/speed-controller inner loop stays in `equipment/polaris`. For OnStepX, offer two modes:
     - **Native (default):** OnStepX does goto, sidereal tracking and guiding; the Driver reads positions back and computes all three frames for the dashboard, so the UI matches the Polaris.
     - **Driver-guided:** for orbitals, satellites and other non-sidereal or frame-specific tracking, the Driver computes the trajectory and streams per-axis rate updates; OnStepX keeps stepping smoothly between updates.
-    Consistent dashboards need consistent telemetry, not the same control loop. Split today's control code accordingly: frames, orbitals, trajectory planning and alignment corrections move to `common/`; Polaris motor estimation and control stay product-specific. Use either OnStepX's pointing model or the Driver's alignment correction, not both.
-- **Actions:** generic `Mount:` actions for cross-product features (MoveAxis, SlewRelative, Pano, Restart/Stop driver), `Polaris:` for Polaris-only ones, with `Polaris:` aliases for the generic actions kept for one release.
-- **Config migration:** move `polaris_*` keys into a Polaris `[[products]]` entry, migrating existing `config.toml` files automatically on first run.
-- **Rotator:** the Polaris rotator is the astro-head roll axis; a SAL-33 has none, so a Rotator device is registered only when a product provides one.
+    Consistent dashboards need consistent telemetry, not the same control loop. Split today's control code accordingly: frames, orbitals, trajectory planning and alignment corrections move to `common/`; Polaris motor estimation and control stay equipment-specific. Use either OnStepX's pointing model or the Driver's alignment correction, not both.
+- **Actions:** generic `Mount:` actions for cross-equipment features (MoveAxis, SlewRelative, Pano, Restart/Stop driver), `Polaris:` for Polaris-only ones, with `Polaris:` aliases for the generic actions kept for one release.
+- **Config migration:** move `polaris_*` keys into a Polaris `[[equipment]]` entry, migrating existing `config.toml` files automatically on first run.
+- **Rotator:** the Polaris rotator is the astro-head roll axis; a SAL-33 has none, so a Rotator device is registered only when the equipment provides one.
 
 ### Phase 0 — Risk Reduction Prototypes
 - Write a minimal OnStepX LX200 client outside the driver and drive a real SAL-33 over WiFi (port 9999) and USB: connect, read RA/Dec and status, goto, sync, abort, tracking on/off, pulse guide, park. Confirm the extended commands needed against OnStepX docs and the `SAL_XB1` config (see `project/sal-33/`).
 - Check OnStepX's command set for signed, finely adjustable per-axis rates, and measure command latency and position-readback rate over WiFi and USB. On the same night, compare guiding RMS and tracking smoothness for native tracking against Driver-guided rate streaming, to decide where Driver-guided mode is worth offering.
 - Map every `Polaris` call made from `telescope.py`, `rotator.py`, `discovery_alpaca.py` and the socket/status stream, to derive the telescope and rotator interfaces from real usage.
 - Inventory every `Polaris:` action and every Pilot page/store that uses one, and tag each as generic or Polaris-only.
-- Run ConformU against a simulator product early, to keep the Alpaca layer honest while it is being moved.
+- Run ConformU against the simulator early, to keep the Alpaca layer honest while it is being moved.
 
-### Phase 1 — Extract the Polaris Product (no behaviour change)
-Create `alpaca/`, `alpaca/devices/`, `common/` and `products/polaris/`, move files, and put the Polaris behind the telescope and rotator interfaces. The generic devices talk only to the interfaces. All existing unit tests, ConformU and Pilot flows must pass unchanged. Add the simulator product.
+### Phase 1 — Extract the Polaris Equipment (no behaviour change)
+Create `alpaca/`, `alpaca/devices/`, `common/` and `equipment/polaris/`, move files, and put the Polaris behind the telescope and rotator interfaces. The generic devices talk only to the interfaces. All existing unit tests, ConformU and Pilot flows must pass unchanged. Add the simulator equipment module.
 
 #### State split for `polaris.py`
-Two kinds of state live in different places: what the client asked for (targets, rates, guide rates, connected clients) belongs to the Alpaca device; what the hardware is actually doing (position, slewing, tracking, parked) belongs to the product, and devices read it through the interface. Devices never keep their own copy of hardware truth (today's duplicated flags, e.g. `_tracking` vs `_tracking_in_benro`, are where sync bugs come from).
+Two kinds of state live in different places: what the client asked for (targets, rates, guide rates, connected clients) belongs to the Alpaca device; what the hardware is actually doing (position, slewing, tracking, parked) belongs to the equipment, and devices read it through the interface. Devices never keep their own copy of hardware truth (today's duplicated flags, e.g. `_tracking` vs `_tracking_in_benro`, are where sync bugs come from).
 
 | Home | State from `Polaris.__init__` |
 | --- | --- |
-| **Driver-wide site and clock** (`common/`, one per Driver, shared by all products) | `_sitelatitude`, `_sitelongitude`, `_siteelevation`, `_sitepressure`, `_observer`, `_siderealtime` |
-| **`alpaca/devices/telescope.py`** (client-set values and Alpaca bookkeeping) | `_targetrightascension`, `_targetdeclination`, `_trackingrate`, `_rightascensionrate`, `_declinationrate`, `_guideraterightascension`, `_guideratedeclination`, `_slewsettletime`, `_focallength`, `_focalratio`, `_aperturediameter`, `_aperturearea`, `_equatorialsystem`, `_alignmentmode`, `_doesrefraction`, `_connections`, `_supportedactions` (generic plus the product's) |
+| **Driver-wide site and clock** (`common/`, one per Driver, shared by all equipment) | `_sitelatitude`, `_sitelongitude`, `_siteelevation`, `_sitepressure`, `_observer`, `_siderealtime` |
+| **`alpaca/devices/telescope.py`** (client-set values and Alpaca bookkeeping) | `_targetrightascension`, `_targetdeclination`, `_trackingrate`, `_rightascensionrate`, `_declinationrate`, `_guideraterightascension`, `_guideratedeclination`, `_slewsettletime`, `_focallength`, `_focalratio`, `_aperturediameter`, `_aperturearea`, `_equatorialsystem`, `_alignmentmode`, `_doesrefraction`, `_connections`, `_supportedactions` (generic plus the equipment's) |
 | **`alpaca/devices/rotator.py`** | `_targetpositionangle`, `_rotator_reverse`, and its share of `_connections` |
-| **Derived, not stored** | All `_can*` flags, `_axisrates`, `_trackingrates`, `_axis_ASCOM_slewing_rates`: answered from the product's capabilities |
-| **Shared pointing layer** (`common/`, computed once per product, read by telescope, rotator and the Pilot dashboard) | `_rightascension`, `_declination`, `_altitude`, `_azimuth`, `_roll`, `_rotation`, `_parallactic_angle`, `_position_angle`, the `_p_*` predicted values, `_history`, and the alignment corrections `_aim_*`, `_adj_*`, `_adj_sync_*`, `_N_point_alignment_results` |
-| **Product state, exposed through the interface** | `_connected`, `_connecting`, `_tracking`, `_slewing`, `_gotoing`, `_rotating`, `_atpark`, `_athome`, `_sideofpier`, `_ispulseguiding`, and the completion events `_goto_complete_event`, `_rotate_complete_event`, `_slew_complete_event` |
-| **`products/polaris/` only** | Comms: `_reader`, `_writer`, `_response_queues`, `_polaris_msg_re`, `_polaris_mode`, `_polaris_L_bracket`, 517/518 message timing, `_reconnect_now`, `_ble`, `_network_*`. Device info: `_battery_*`, `_polaris_*_ver`, `_compassed`, `_aligned`, `_aligning`, `_tracking_in_benro`, `_eq_mode_live`. Motor estimation and control: `_q1`, `_motorQ_state`, `_cameraQ_pv`, `_zeta_*`, `_theta_*`, `_alpha_state`, `_omega_*`, `_lota_meas`, `_kf`, `_pid`, `_speed_v2`, `_motors`, `_cm`, `_sm`, worm test state, `_restore_checked` |
+| **Derived, not stored** | All `_can*` flags, `_axisrates`, `_trackingrates`, `_axis_ASCOM_slewing_rates`: answered from the equipment's capabilities |
+| **Shared pointing layer** (`common/`, computed once per piece of equipment, read by telescope, rotator and the Pilot dashboard) | `_rightascension`, `_declination`, `_altitude`, `_azimuth`, `_roll`, `_rotation`, `_parallactic_angle`, `_position_angle`, the `_p_*` predicted values, `_history`, and the alignment corrections `_aim_*`, `_adj_*`, `_adj_sync_*`, `_N_point_alignment_results` |
+| **Equipment state, exposed through the interface** | `_connected`, `_connecting`, `_tracking`, `_slewing`, `_gotoing`, `_rotating`, `_atpark`, `_athome`, `_sideofpier`, `_ispulseguiding`, and the completion events `_goto_complete_event`, `_rotate_complete_event`, `_slew_complete_event` |
+| **`equipment/polaris/` only** | Comms: `_reader`, `_writer`, `_response_queues`, `_polaris_msg_re`, `_polaris_mode`, `_polaris_L_bracket`, 517/518 message timing, `_reconnect_now`, `_ble`, `_network_*`. Device info: `_battery_*`, `_polaris_*_ver`, `_compassed`, `_aligned`, `_aligning`, `_tracking_in_benro`, `_eq_mode_live`. Motor estimation and control: `_q1`, `_motorQ_state`, `_cameraQ_pv`, `_zeta_*`, `_theta_*`, `_alpha_state`, `_omega_*`, `_lota_meas`, `_kf`, `_pid`, `_speed_v2`, `_motors`, `_cm`, `_sm`, worm test state, `_restore_checked` |
 
-- **Shared pointing layer = consistent dashboard:** the product reports only raw position (Alt/Az/roll for the Polaris, axis positions for OnStepX); the shared layer produces all three frames and applies alignment corrections, so every product's dashboard looks the same.
-- **Polaris rotator** is a thin view onto the same Polaris product: it keeps its target and reverse setting and reads roll from the product. Products without a rotator (SAL-33) simply don't provide one.
+- **Shared pointing layer = consistent dashboard:** the equipment reports only raw position (Alt/Az/roll for the Polaris, axis positions for OnStepX); the shared layer produces all three frames and applies alignment corrections, so every piece of equipment's dashboard looks the same.
+- **Polaris rotator** is a thin view onto the same Polaris equipment: it keeps its target and reverse setting and reads roll from it. Equipment without a rotator (SAL-33) simply doesn't provide one.
 - **Move it in steps:** Alpaca devices first take ownership of client-set values while reading everything else through a thin wrapper around today's `Polaris`; then move the pointing layer out of `polaris.py`/`control.py` one group at a time, keeping all tests and ConformU green at each step.
 
-### Phase 2 — Products in Config and Pilot
-Introduce `[[products]]` config with migration from today's `config.toml`, product declarations, and the endpoint the Pilot reads at connect. Pilot shows pages by product, with the Polaris as the only real product.
+### Phase 2 — Equipment in Config and Pilot
+Introduce `[[equipment]]` config with migration from today's `config.toml`, equipment declarations, and the endpoint the Pilot reads at connect. Pilot shows pages by equipment, with the Polaris as the only real equipment.
 
-### Phase 3 — SAL-33 Product
-Implement `products/onstepx` (TCP, USB serial and Bluetooth; Bluetooth is Android-only on the mount side) and `products/sal33`. Pass ConformU, then test with NINA, PHD2 and Stellarium/SynScan.
+### Phase 3 — SAL-33 Equipment
+Implement `equipment/onstepx` (TCP, USB serial and Bluetooth; Bluetooth is Android-only on the mount side) and `equipment/sal33`. Pass ConformU, then test with NINA, PHD2 and Stellarium/SynScan.
 
 ### Phase 4 — Pilot Generalisation
-Product picker in Setup, per-product Connect flow (Polaris BLE/hotspot vs SAL-33 WiFi/USB), generic `Mount:` actions with `Polaris:` aliases, and SAL-33 pages (firmware version, driver currents, home/park, slew limits, load chart).
+Equipment picker in Setup, per-equipment Connect flow (Polaris BLE/hotspot vs SAL-33 WiFi/USB), generic `Mount:` actions with `Polaris:` aliases, and SAL-33 pages (firmware version, driver currents, home/park, slew limits, load chart).
 
-### Phase 5 — Several Products at Once
-Run more than one product concurrently (two mounts, or a mount plus a camera or switch product), each with its own devices, lifecycle and status. This is the base for Goal 4 (Camera), Goal 8 (INDI) and future switch/focuser support.
+### Phase 5 — Several Pieces of Equipment at Once
+Run more than one piece of equipment concurrently (two mounts, or a mount plus a camera or switch), each with its own devices, lifecycle and status. This is the base for Goal 4 (Camera), Goal 8 (INDI) and future switch/focuser support.
 
 ### Phase 6 — Docs, Packaging and Release
-Per-product setup docs (move the SAL-33 placeholder docs from `project/sal-33/` into `docs/`), optional dependency groups, installer and Pi image options, and release checklist updates (ConformU per product).
+Per-equipment setup docs (move the SAL-33 placeholder docs from `project/sal-33/` into `docs/`), optional dependency groups, installer and Pi image options, and release checklist updates (ConformU per equipment).
 
 ### Project Rename and Launch (v3 release)
 Keep one repo and **rename it at the v3 release** (when SAL-33 support ships), rather than cloning into a new `ogecko/alpaca-pilot` project. A rename keeps history, issues, stars, releases and contributors, and GitHub redirects the old repo URL and git remotes. A clone would split issues, releases and stars, and Polaris fixes would need porting between repos.
 - [ ] **Docs on a custom domain first:** GitHub Pages does *not* redirect after a repo rename, so `ogecko.github.io/alpaca-benro-polaris/...` links (Kickstarter, Discord, Cloudy Nights, release notes) would break. Move the docs to a custom domain well before the rename so it is invisible to readers.
 - [ ] **Never recreate the old repo name** (e.g. to host redirect pages): that permanently cancels GitHub's redirects for git and web links.
 - [ ] **Choose the name:** "Alpaca Pilot" is the natural choice (already the app name users see). Check it is free on GitHub, PyPI and Docker Hub and doesn't clash with ASCOM's Alpaca branding.
-- [ ] **Keep the Polaris prominent:** "Benro Polaris" remains the strongest search term and user base; organise docs by product (Benro Polaris, MLAstro SAL-33) so existing users find their pages first.
+- [ ] **Keep the Polaris prominent:** "Benro Polaris" remains the strongest search term and user base; organise docs by equipment (Benro Polaris, MLAstro SAL-33) so existing users find their pages first.
 - [ ] **Kickstarter:** campaigns can't be renamed; post an update announcing v3, the new name and SAL-33 support, with links to the new docs.
-- [ ] **Discord:** optionally rename the server; add per-product channels (`#polaris`, `#sal-33`).
+- [ ] **Discord:** optionally rename the server; add per-equipment channels (`#polaris`, `#sal-33`).
 - [ ] **Cloudy Nights:** announce in the official SAL-33 thread (MLAstro is active there; this replaces their closed-source ASCOM driver).
-- [ ] **Names inside the software:** rename over a release with backwards-compatible aliases, not on rename day: Pi service `polaris-driver.service`, Windows install folder, Docker image names, `ap.local` mDNS name, `Polaris:` actions. Alpaca device names shown in NINA become per product under this goal anyway.
+- [ ] **Names inside the software:** rename over a release with backwards-compatible aliases, not on rename day: Pi service `polaris-driver.service`, Windows install folder, Docker image names, `ap.local` mDNS name, `Polaris:` actions. Alpaca device names shown in NINA become per equipment under this goal anyway.
 
 ### Open Questions
 - Final project name (see Project Rename and Launch): "Alpaca Pilot" or another?
-- One product at a time in v3.0 with concurrent products in v3.x, or concurrent from the start?
-- Which existing driver-side features (pano, orbital tracking, alignment model, backlash) should be offered on OnStepX products, and which defer to the mount firmware? Phase 0's native vs Driver-guided comparison should settle most of this.
+- One piece of equipment at a time in v3.0 with concurrent equipment in v3.x, or concurrent from the start?
+- Which existing driver-side features (pano, orbital tracking, alignment model, backlash) should be offered on OnStepX equipment, and which defer to the mount firmware? Phase 0's native vs Driver-guided comparison should settle most of this.
