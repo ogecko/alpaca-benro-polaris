@@ -752,3 +752,32 @@ driver = "v2.2.0"
 guiding = "none"
 records = []
 notes = "runaway/home-into-ground incident: tracking 19:29, abort 19:59, Polaris silent 20:02:41 (Wi-Fi gone ~5 min), reconnect 20:07:57 mount moving, ResetAxes 20:08:33, LIMIT M3 zeta 270 20:08:53, Find Home 20:09:46. No PECLOG (note a2 is the earlier file)"
+
+[sessions."steve.Beta8.0_11_29"]
+logs = ["alpaca.steve.Beta8.0_11_29_a*.log"]
+phd2 = "alpaca.steve.Beta8.0_11_29_PHD2_GuideLog_2026-11-29_201951.txt"
+date = "2026-11-29"
+driver = "v2.2.0"
+guiding = "pulse (PHD2)"
+records = ["pec"]
+notes = "whole night: 400mm profile from 11-28 test (M2 25.7\" @173, M3 75.2\" @97; M3 phase 50 deg off the 11-19 test) on 20:16-20:45:26, then generic; main target RA 21h12 Dec +60"
+
+[sessions."steve.Beta8.0_11_29_profile_on"]
+logs = ["alpaca.steve.Beta8.0_11_29_a*.log"]
+phd2 = "alpaca.steve.Beta8.0_11_29_PHD2_GuideLog_2026-11-29_201951.txt"
+date = "2026-11-29"
+driver = "v2.2.0"
+guiding = "pulse (PHD2)"
+records = ["pec"]
+t_to = "2026-11-29 20:45:26"
+notes = "400mm profile in use (M1 off, M2+M3 duplex); guiding 20:39-20:45 only, star lost ~60x 20:42-20:44 (cloud?) -- not a fair test"
+
+[sessions."steve.Beta8.0_11_29_profile_off"]
+logs = ["alpaca.steve.Beta8.0_11_29_a*.log"]
+phd2 = "alpaca.steve.Beta8.0_11_29_PHD2_GuideLog_2026-11-29_201951.txt"
+date = "2026-11-29"
+driver = "v2.2.0"
+guiding = "pulse (PHD2)"
+records = ["pec"]
+t_from = "2026-11-29 20:45:27"
+notes = "generic profile (worm off; advanced_pec_worm False from 20:59:43); 20:54-21:26 on Dec +60 target RA 3.2\" Dec 5.1\"; short Dec 0 (20:52) and Dec -21 (21:34) segments"
