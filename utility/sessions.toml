@@ -781,3 +781,33 @@ guiding = "pulse (PHD2)"
 records = ["pec"]
 t_from = "2026-11-29 20:45:27"
 notes = "generic profile (worm off; advanced_pec_worm False from 20:59:43); 20:54-21:26 on Dec +60 target RA 3.2\" Dec 5.1\"; short Dec 0 (20:52) and Dec -21 (21:34) segments"
+
+[sessions."jdm_v2.2_12_02_SMC_Horsehead"]
+logs = ["alpaca.jdm_v2.2_12_02_SMC_Horsehead_a*.log"]
+phd2 = "alpaca.jdm_v2.2_12_02_SMC_Horsehead_a1_PHD2_GuideLog_2026-12-02_193544.txt"
+date = "2026-12-02"
+driver = "v2.2.0"
+guiding = "pulse (PHD2) + sync"
+records = ["pec", "sg", "sync"]
+notes = "EF300 f2.8 + 2x; worm FF used the 500mm F7.1 profile (27 Oct; M3 105\" @152) not this rig; SMC 20:50-21:53 (M3 +5..+21) then Horsehead 21:58-23:55 (M3 -36..-28); M3 profile phase wrong on both (fitted 255 vs 197, both unreliable) -- rerun worm test with this rig at roll +45 and -45"
+
+[sessions."jdm_v2.2_12_02_SMC"]
+logs = ["alpaca.jdm_v2.2_12_02_SMC_Horsehead_a*.log"]
+phd2 = "alpaca.jdm_v2.2_12_02_SMC_Horsehead_a1_PHD2_GuideLog_2026-12-02_193544.txt"
+date = "2026-12-02"
+driver = "v2.2.0"
+guiding = "pulse (PHD2) + sync"
+records = ["pec", "sg", "sync"]
+t_from = "2026-12-02 20:50:00"
+t_to = "2026-12-02 21:54:00"
+notes = "SMC; M3 +5..+21 deg, roll -7..-28; M3 worm ~50\"/min so worm error dominates; RA rms 3-10\"; M3 fitted 77\" @255 vs profile 105\" @152 but M1/M3 separation only 3-10 deg (unreliable); wff rebuilt-vs-logged 29\" rms (unexplained); M2 only 0.8 worm turns"
+
+[sessions."jdm_v2.2_12_02_Horsehead"]
+logs = ["alpaca.jdm_v2.2_12_02_SMC_Horsehead_a*.log"]
+phd2 = "alpaca.jdm_v2.2_12_02_SMC_Horsehead_a1_PHD2_GuideLog_2026-12-02_193544.txt"
+date = "2026-12-02"
+driver = "v2.2.0"
+guiding = "pulse (PHD2) + sync"
+records = ["pec", "sg", "sync"]
+t_from = "2026-12-02 21:58:00"
+notes = "Horsehead; M3 -36..-28 deg, roll +22..+37; RA rms ~1.5\" Dec ~2-2.9\"; M3 fitted 83\" @197 vs profile @152 but only 1.4 M3 worm turns (unreliable); M2 true/profile 0.54 @ -4 deg (reliable)"
