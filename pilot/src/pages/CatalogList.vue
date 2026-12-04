@@ -348,6 +348,11 @@ const allLinks = computed(() => [
     href: `https://www.peakfinder.com/fr/?lat=${cfg.site_latitude}&lng=${cfg.site_longitude}&ele=${cfg.site_elevation}&azi=${p.azimuth}&alt=-15&teleazi=${p.azimuth}&telealt=${p.altitude}&fov=110&date=${nowISOString()}&cfg=es&name=${cfg.location}`,
   },
   {
+    C1: 11 as DsoType, icon: "mdi-star-check-outline", title: 'SkySolver',
+    caption: 'Plate-solve a sky image online to identify its stars, coordinates and field of view (external site).',
+    href: `https://skysolver.app/solver`,
+  },
+  {
     C1: 11 as DsoType, icon: "mdi-aurora", title: 'Space Weather Prediction Center',
     caption: 'Aurora Dashboard predicts when and where you can see the northern and sothern lights (external site).',
     href: `https://www.swpc.noaa.gov/communities/aurora-dashboard-experimental`,
