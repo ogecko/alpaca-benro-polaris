@@ -1,0 +1,1 @@
+import{n as e,t}from"./device-BYnZEBat.js";var n=async()=>{e.appVisible=!document.hidden,await t().connectRestAPI()};export{n as default};
