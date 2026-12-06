@@ -129,6 +129,7 @@
 * PHD2 v2.6.14
 * CCDciel Version beta 0.9.87-3346 Windows
 * GraXpert 3.1.0rc2
+* Siril v1.4.5
 * Siril v1.4.4
 * Siril v1.4.3
 * Siril v1.4.2
