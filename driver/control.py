@@ -1888,7 +1888,8 @@ class PID_Controller():
 
     def _straight_goal(self, alpha_goal):
         """The end solution of a straight goto to alpha_goal: within the motor limits, in eq mode leaving M1 a night's
-        tracking room where any does, then the fastest from the current state. None if none is in reach (or the
+        tracking room where any does (alt-az, to a sky target: M1/M3 room for ALTAZ_TRACK_ROOM_S of tracking), then the
+        fastest from the current state. None if none is in reach (or the
         motor angles aren't known yet)."""
         if self.zeta_meas is None:
             return None
@@ -1900,6 +1901,8 @@ class PID_Controller():
             lat = math.radians(self.polaris._sitelatitude)
             direction = np.dot(sm.alignQ_B2T.rotate([0.0, 0.0, 1.0]), [0.0, math.cos(lat), math.sin(lat)])
             has_room = lambda t: (t[0] - lo[0] if direction < 0 else hi[0] - t[0]) >= EQ_MIN_TRACK_ROOM_DEG
+        elif self.mode == 'TRACK' or self.target_type == 'DELTA':
+            has_room = self._altaz_track_room(lo, hi)
         self.set_Ka_array(Config.pid_Ka)
         self.set_Kv_array(Config.pid_Kv)
         theta_now, rate = np.array(self.theta_pv, dtype=float), np.array(self.Kv, dtype=float) * self.GOTO_RATE_SHARE
@@ -1921,6 +1924,43 @@ class PID_Controller():
                 self.logger.info(f'GOTO end solution M1 {solutions[i][0]:+.1f} for tracking room (not {solutions[fastest][0]:+.1f}, '
                                  f'{slower:.0f} s slower)')
         return None if i is None else solutions[i]
+
+    ALTAZ_TRACK_ROOM_S = 3 * 3600                        # alt-az: tracking a goto must leave M1/M3 for (3 h)...
+    ALTAZ_TRACK_ROOM_STEP_S = 600                        # ...checked along the target's path this often
+
+    def _altaz_track_room(self, lo, hi):
+        """Alt-az, a goto to a sky target: has_room(theta) for choose_end_solution -- tracking the target from end
+        solution theta for ALTAZ_TRACK_ROOM_S (or until it sets) keeps M1 and M3 inside the motor limits (lo, hi, the
+        safety margin already off). The nearest end solution can sit just inside a limit: a goto from M1 +303 went
+        +120 to M1 +423.5 (z1 +245), and tracking M45 east took z1 to +260 in 1 h 40 min, where UNWIND turned M1 a
+        whole turn mid-exposure (field 2026-12-05 20:37, and again 20:53 after a re-goto chose M1 +438). The target's
+        path is the delta target's (RA/Dec/PA) Az/Alt/Roll ahead in time, followed on the branch nearest each step.
+        None (no preference) if the path can't be worked out."""
+        try:
+            delta = np.array(self.delta_sp, dtype=float)
+            path = []
+            for t in range(self.ALTAZ_TRACK_ROOM_STEP_S, self.ALTAZ_TRACK_ROOM_S + 1, self.ALTAZ_TRACK_ROOM_STEP_S):
+                alpha = self._delta_to_alpha(delta, float(t))
+                if alpha[1] < 0.0:
+                    break                                 # set: no tracking past here
+                path.append(alpha)
+        except Exception as e:
+            self.logger.debug(f'GOTO tracking room not checked: {e}')
+            return None
+        if not path:
+            return None
+
+        def has_room(theta):
+            t = np.array(theta, dtype=float)
+            for alpha in path:
+                t_next = self._alpha_to_theta(alpha, t)
+                if abs(t_next[0] - t[0]) > 90.0:
+                    return True                           # a flip on the way (near the zenith): FLIP picks its turns then
+                t = t_next
+                if t[0] < lo[0] or t[0] > hi[0] or t[2] < lo[2] or t[2] > hi[2]:
+                    return False
+            return True
+        return has_room
 
     def _tracking_move(self, delta_goal, small=False):
         """A straight MotorMove for a goto while tracking: to the end solution for where the target will be when the
