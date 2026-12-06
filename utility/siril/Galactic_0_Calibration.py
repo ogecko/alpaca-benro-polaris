@@ -324,6 +324,43 @@ def normalize_nina_directories(siril, home_dir):
 # pick up stacked results as inputs.
 # ---------------------------------------------------------------------------
 
+def stage_frames(siril, src_dir, basename, proc):
+    """
+    Put src_dir's frames into proc as a numbered Siril sequence
+    (<basename>_00001.fits ...).
+
+    All-FITS input is copied by Python. Siril's convert would make symbolic
+    links for FITS input, and since Siril 1.4.5 on Windows stack/calibrate
+    then fail with "FITS error: failed to find or open ... (ffopen)".
+    If any camera RAW file is present, Siril's convert still does the work
+    (RAW is truly converted, so there are no links).
+    Returns True on success.
+    """
+    import shutil
+    # Clear anything left by a previous run (including stale symlinks).
+    for p in list(proc.iterdir()):
+        n = p.name.lower()
+        if n == (basename + "_.seq").lower() or (
+                n.startswith((basename + "_").lower())
+                and p.suffix.lower() in FITS_EXTENSIONS):
+            p.unlink()
+    files = sorted(p for p in src_dir.iterdir()
+                   if p.is_file() and p.suffix.lower()
+                   in (FITS_EXTENSIONS | RAW_EXTENSIONS))
+    if any(p.suffix.lower() in RAW_EXTENSIONS for p in files):
+        if not cmd_safe(siril, "cd", str(src_dir)):
+            return False
+        return cmd_safe(siril, "convert", basename, "-out=" + str(proc))
+    if not files:
+        siril_log(siril, "  [ERROR] No frames found in " + str(src_dir))
+        return False
+    for i, p in enumerate(files, 1):
+        shutil.copy2(p, proc / ("%s_%05d.fits" % (basename, i)))
+    siril_log(siril, "  Copied " + str(len(files)) + " FITS frames into "
+              + str(proc))
+    return True
+
+
 def build_master_bias(siril, biases_dir, output_dir):
     """
     Convert biases into process/, stack to master_bias in output_dir.
@@ -333,9 +370,7 @@ def build_master_bias(siril, biases_dir, output_dir):
     proc = biases_dir / "process"
     proc.mkdir(exist_ok=True)
     # Convert originals into process/ to keep biases/ clean
-    if not cmd_safe(siril, "cd", str(biases_dir)):
-        return None
-    if not cmd_safe(siril, "convert", "bias", "-out=" + str(proc)):
+    if not stage_frames(siril, biases_dir, "bias", proc):
         return None
     if not cmd_safe(siril, "cd", str(proc)):
         return None
@@ -365,9 +400,7 @@ def build_master_dark(siril, darks_dir, master_bias_path, output_dir):
     siril_log(siril, "  Building master dark from " + str(darks_dir) + "...")
     proc = darks_dir / "process"
     proc.mkdir(exist_ok=True)
-    if not cmd_safe(siril, "cd", str(darks_dir)):
-        return None
-    if not cmd_safe(siril, "convert", "dark", "-out=" + str(proc)):
+    if not stage_frames(siril, darks_dir, "dark", proc):
         return None
     if not cmd_safe(siril, "cd", str(proc)):
         return None
@@ -402,9 +435,7 @@ def build_master_flat(siril, flats_dir, master_bias_path, filter_name):
               + " from " + str(flats_dir) + "...")
     proc = flats_dir / "process"
     proc.mkdir(exist_ok=True)
-    if not cmd_safe(siril, "cd", str(flats_dir)):
-        return None
-    if not cmd_safe(siril, "convert", "flat", "-out=" + str(proc)):
+    if not stage_frames(siril, flats_dir, "flat", proc):
         return None
     if not cmd_safe(siril, "cd", str(proc)):
         return None
@@ -448,9 +479,7 @@ def preprocess_filter(siril, filter_name, lights_dir, process_dir,
 
     # Convert lights directly into process_dir so the sequence is there.
     # calibrate must run from the same directory as the sequence.
-    if not cmd_safe(siril, "cd", str(lights_dir)):
-        return False
-    if not cmd_safe(siril, "convert", "light", "-out=" + str(process_dir)):
+    if not stage_frames(siril, lights_dir, "light", process_dir):
         return False
 
     # cd to process_dir -- calibrate reads and writes from CWD
@@ -503,7 +532,7 @@ def main():
 
     try:
         siril.connect()
-        siril_log(siril, "Galactic_0_Calibration v1.0.1 connected.")
+        siril_log(siril, "Galactic_0_Calibration v1.0.2 connected.")
     except Exception as exc:
         print("Galactic_0_Calibration: could not connect: " + str(exc))
         return

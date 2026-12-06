@@ -839,20 +839,15 @@ def process_group(siril, group_prefix, files, work_dir, stack_out):
     src_ext = files[0].suffix.lstrip(".")   # e.g. "fits" or "fit"
     cmd_safe(siril, "setext", src_ext)
 
-    # Copy each source file into the group dir.
-    # Symlinks are tried first (instant, no disk space); Windows without
-    # developer mode does not allow symlinks so we fall back to a copy.
+    # Copy each source file into the group dir as a numbered sequence
+    # (<seq_name>_00001.<ext> ...). Real copies, no symlinks and no convert:
+    # convert links FITS input, and since Siril 1.4.5 on Windows register
+    # then fails with "FITS error: failed to find or open ... (ffopen)".
+    # register/stack auto-detect the sequence from the numbered files.
     import shutil as _shutil
-    for src_file in files:
-        dst = group_dir / src_file.name
-        try:
-            dst.symlink_to(src_file)
-        except (OSError, NotImplementedError):
-            _shutil.copy2(src_file, dst)
-
-    if not cmd_safe(siril, "convert", seq_name, "-out=./"):
-        siril_log(siril, "  [ERROR] convert failed -- skipping group.")
-        return False
+    for i, src_file in enumerate(files, 1):
+        _shutil.copy2(src_file, group_dir / ("%s_%05d.%s" % (seq_name, i, src_ext)))
+    siril_log(siril, "  Copied " + str(n) + " frames into " + group_dir.name)
 
     # ------------------------------------------------------------------
     # Step 2: Register
@@ -1069,7 +1064,7 @@ def main():
 
     try:
         siril.connect()
-        siril_log(siril, "GalacticStack-AI v1.3.0 connected.")
+        siril_log(siril, "GalacticStack-AI v1.3.1 connected.")
     except Exception as exc:
         # connect() failed -- siril.log() won't work, so print only
         print("GalacticStack-AI: could not connect to Siril: " + str(exc))
