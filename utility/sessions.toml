@@ -811,3 +811,11 @@ guiding = "pulse (PHD2) + sync"
 records = ["pec", "sg", "sync"]
 t_from = "2026-12-02 21:58:00"
 notes = "Horsehead; M3 -36..-28 deg, roll +22..+37; RA rms ~1.5\" Dec ~2-2.9\"; M3 fitted 83\" @197 vs profile @152 but only 1.4 M3 worm turns (unreliable); M2 true/profile 0.54 @ -4 deg (reliable)"
+
+[sessions."steve.v2.2_12_05_M45_pointing_problem"]
+logs = ["alpaca.steve.v2.2_12_05_M45_pointing_problem.log"]
+date = "2026-12-05"
+driver = "v2.2.0"
+guiding = "pulse (PHD2)"
+records = ["pec"]
+notes = ""
