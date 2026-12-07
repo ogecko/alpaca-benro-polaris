@@ -58,6 +58,9 @@ From v2.2, Alpaca Pilot can send anonymous usage analytics (Google Analytics) to
 
 The online documentation also uses Google Analytics to count page views.
 
+### A8 - Where to Get Help?
+Join the Alpaca Benro Polaris community on [Discord](https://discord.gg/GVTwNmpBpE). It's the quickest place to ask questions, get help with setup and share your results.
+
 
 ## Benro Polaris
 

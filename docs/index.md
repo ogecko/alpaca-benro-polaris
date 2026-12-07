@@ -197,6 +197,8 @@ The Alpaca Benro Polaris Driver is developed independently by David Morrison. If
 
 You can also back the [Kickstarter project](https://www.kickstarter.com/projects/jdmorriso/alpaca-benro-polaris-driver-v20?ref=7xf94o), which stays open to fund ongoing support and new features.
 
+For questions, support, general help and to share your results, join the community on [Discord](https://discord.gg/GVTwNmpBpE).
+
 ## Use at Your Own Risk
 
 This is not official Benro software. Benro may not support you, and using it may void your warranty. Extensive testing has kept the risk of hardware damage very low, but it is not zero.
