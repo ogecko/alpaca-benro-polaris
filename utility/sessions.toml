@@ -819,3 +819,12 @@ driver = "v2.2.0"
 guiding = "pulse (PHD2)"
 records = ["pec"]
 notes = ""
+
+[sessions."jdm_v2.2_12_06"]
+logs = ["alpaca.jdm_v2.2_12_06.log"]
+phd2 = "alpaca.jdm_v2.2_12_06_PHD2_GuideLog_2026-12-06_191618.txt"
+date = "2026-12-06"
+driver = "v2.2.0"
+guiding = "pulse (PHD2) + sync"
+records = ["pec", "sg", "sync"]
+notes = "Long session on Orion Nebula then Casper (with incorrect Lens setting)"
