@@ -99,7 +99,27 @@ Take a **Preview** image, right-click it and choose **Resolve**. If it fails, ri
 In **Edit > Preferences > Slewing**, set the **Correction method** to **Mount sync**. Each goto that uses astrometry then takes a control exposure, plate-solves it, sends a **Sync** to the mount and slews again, until within the **precision** you set or the maximum number of tries is reached. Every sync also refines the Alpaca Driver's alignment. Enable **Sync the rotator** to sync the driver's rotator to the solved position angle at each slew.
 
 ### Recentering Targets
-In a sequence, enable the target option **Use astrometry to refine the position** to centre each target on arrival. In **Edit > Preferences > Sequence**, **Run astrometry on every image** solves every captured image and shows the result in the log; **Recenter sequence target that drift** then plans a recenter before the next exposure whenever the drift exceeds the value you set. CCDciel recommends this value is more than 1.5x the slew precision (and 2-3x any dithering).
+CCDciel can use astrometry to centre a target at two different times, controlled by separate settings:
+
+* **On arrival (initial centring):** in the sequence editor, select the target and check **Use astrometry to refine the position** in the target options on the right. When the sequence starts a target, CCDciel slews to it, then takes a control exposure, plate-solves it, syncs the mount and slews again, repeating until within the slew **precision** (see [Solving and Syncing](#solving-and-syncing)). This happens once per target, before any light frames. Each of these syncs follows a slew, so the Alpaca Driver adds it to the Multi-Point Alignment model, which also improves pointing for later targets.
+* **During the sequence (drift recentering):** in **Edit > Preferences > Sequence**, **Run astrometry on every image** solves every captured image and shows the result in the log; **Recenter sequence target that drift** then pauses the sequence whenever the drift exceeds the value you set, and repeats the full slew-and-centre cycle above before the next exposure. CCDciel recommends this value is more than 1.5x the slew precision (and 2-3x any dithering). Leave **Recenter sequence target that drift** off and CCDciel centres each target on arrival only.
+
+**Sync guiding works differently from drift recentering.** The [`PolarisSyncGuide`](#sync-guiding) script solves the image just taken every 1 to 3 minutes and syncs it *without slewing*. The Alpaca Driver treats that small offset as a guiding correction: it nudges the mount back onto the target and feeds [Periodic Error Correction](./use-sync-guiding.md#periodic-error-correction), which learns the mount's drift and corrects it continuously between syncs.
+
+| | Drift recentering | Sync guiding |
+|---|---|---|
+| When it corrects | Only after the drift exceeds your threshold | Every 1 to 3 minutes, before the drift grows |
+| Extra exposures | Control exposures for each recenter | None, it solves the last light frame |
+| Interrupts the sequence | Yes, a full slew-and-centre cycle | Only a few seconds' settle |
+| Learns the mount's drift | No | Yes, through Periodic Error Correction |
+
+We recommend sync guiding. The Polaris's periodic error drifts the target by over 14 arc minutes on a 35-minute cycle, so drift recentering lets frames trail until the threshold is reached, then stops to recentre; sync guiding keeps the target held throughout and drifts less over time as Periodic Error Correction learns.
+
+**Recommended settings with sync guiding:**
+
+* Enable **Use astrometry to refine the position**, so each target is centred on arrival. The first sync after the goto also turns sync guiding on for the new target.
+* Add a `PolarisSyncGuide` step after the light frames, as described in [Sync Guiding with CCDciel](./use-sync-guiding.md#sync-guiding-with-ccdciel).
+* Leave **Recenter sequence target that drift** off. You don't need both: if you want a safety net (for example after clouds interrupt plate solving), set its threshold well above the drift you normally see, so it only acts if sync guiding has lost the target.
 
 ## Scripting
 CCDciel scripts are written in Python. Enable the Script tool from the **Display** menu, then open the **Capture** tab on the right of the screen: under **Run Script** you can select a script and run it, or use **Edit**, **New** and **Copy** to open the script editor. Scripts can be run from there, or as part of a sequence: when a target starts, as a step of a plan, and at the start or end of the sequence. The commands available to scripts are listed in CCDciel's [Script reference](https://www.ap-i.net/ccdciel/en/documentation/jsonrpc_reference).
