@@ -2335,7 +2335,20 @@
 <li>Click <strong>Stack</strong>. AutoStakkert! saves the stacked image as a TIFF file in a new folder next to the video.</li>
 </ol>
 <h2 id="sharpening">Sharpening<a class="headerlink" href="#sharpening" title="Permanent link">&para;</a></h2>
-<p>A stacked planet looks soft until it's sharpened. The wavelet sharpening in <a href="https://www.astronomie.be/registax/">RegiStax</a> (free) is the usual next step. Sharpen gently, adjust the colour balance, and stop before rings and noise appear around the planet's edge.</p>
+<p>A stacked planet looks soft until it's sharpened. <a href="https://www.astronomie.be/registax/">RegiStax 6</a> (free, Windows) is the usual next step: its wavelet sharpening brings out fine detail such as cloud bands and ring divisions. Use RegiStax only for sharpening, since AutoStakkert! has already done the stacking.</p>
+<ol>
+<li><strong>Open</strong> the stacked TIFF from AutoStakkert!. RegiStax recognises it as a single image and goes straight to the <strong>Wavelet</strong> tab.</li>
+<li>For a colour image, first fix the colour fringes caused by the atmosphere: open <strong>RGB Align</strong>, click <strong>Estimate</strong>, and check that the red and blue edges line up. Do this before sharpening, or the fringes get sharpened too.</li>
+<li>Under <strong>Wavelet filter</strong>, choose <strong>Linear</strong> and <strong>Gaussian</strong>, with <strong>Initial layer</strong> set to 1 and <strong>Step increment</strong> 0. Linear layers separate the detail into evenly spaced sizes, which gives finer control than Dyadic.</li>
+<li>Sharpen with the layer sliders, starting from the finest detail. Layer 1 holds the smallest detail, and also most of the noise. Raise layers 1 and 2 first, then add a little of layers 3 and 4 if the planet still looks soft. Leave the coarser layers near their defaults.</li>
+<li>Control noise as you sharpen. For each layer you raise, increase its <strong>Denoise</strong> value (try 0.1 to 0.2 on layer 1, less on layer 2), and use <strong>Sharpen</strong> sparingly. If the image turns grainy, lower the slider or raise the denoise rather than pushing further.</li>
+<li>Check the edge of the planet as you go. Over-sharpening shows as a bright or dark ring around the limb and a "crunchy" texture on the disc. Back off when either appears; a slightly soft image looks better than an artificial one.</li>
+<li>Click <strong>Do All</strong> to apply the wavelets to the whole image.</li>
+<li>For a colour image, use <strong>RGB Balance &gt; Auto Balance</strong> to correct the colour.</li>
+<li>Optionally adjust brightness and contrast with <strong>Histogram</strong> or <strong>Gamma</strong>, without clipping the brightest parts of the planet.</li>
+<li>Click <strong>Save image</strong> and save as a 16-bit TIFF (or PNG) for any further editing.</li>
+</ol>
+<p>Drizzled images are three times the size, so their detail falls on coarser layers: if layers 1 and 2 make little difference, sharpen layers 2 to 4 instead. Settings that suit one video won't suit another, so treat these values as starting points and compare the result with the unsharpened stack.</p>
 <h2 id="composing-a-wider-shot">Composing a Wider Shot<a class="headerlink" href="#composing-a-wider-shot" title="Permanent link">&para;</a></h2>
 <p>A planet's moons are far fainter than the planet itself, so an exposure long enough to show them overexposes the planet into a featureless disc. The example above combines two separate images, each exposed for its own subject.</p>
 <p><strong>1. Create the colour image of the moons.</strong> Take a set of longer exposures that show the moons and nearby stars, and stack them (for example in <a href="https://siril.org/">Siril</a>). The example used 23 × 5 s at 1600 mm f/22 on a Canon EOS R5. Saturn is overexposed in this image, but it still provides the planet's colour.</p>
