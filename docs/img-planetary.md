@@ -75,7 +75,20 @@ AutoStakkert! reads SER and AVI files. Convert a camera's MOV or MP4 movies with
 
 ## Sharpening
 
-A stacked planet looks soft until it's sharpened. The wavelet sharpening in [RegiStax](https://www.astronomie.be/registax/) (free) is the usual next step. Sharpen gently, adjust the colour balance, and stop before rings and noise appear around the planet's edge.
+A stacked planet looks soft until it's sharpened. [RegiStax 6](https://www.astronomie.be/registax/) (free, Windows) is the usual next step: its wavelet sharpening brings out fine detail such as cloud bands and ring divisions. Use RegiStax only for sharpening, since AutoStakkert! has already done the stacking.
+
+1. **Open** the stacked TIFF from AutoStakkert!. RegiStax recognises it as a single image and goes straight to the **Wavelet** tab.
+2. For a colour image, first fix the colour fringes caused by the atmosphere: open **RGB Align**, click **Estimate**, and check that the red and blue edges line up. Do this before sharpening, or the fringes get sharpened too.
+3. Under **Wavelet filter**, choose **Linear** and **Gaussian**, with **Initial layer** set to 1 and **Step increment** 0. Linear layers separate the detail into evenly spaced sizes, which gives finer control than Dyadic.
+4. Sharpen with the layer sliders, starting from the finest detail. Layer 1 holds the smallest detail, and also most of the noise. Raise layers 1 and 2 first, then add a little of layers 3 and 4 if the planet still looks soft. Leave the coarser layers near their defaults.
+5. Control noise as you sharpen. For each layer you raise, increase its **Denoise** value (try 0.1 to 0.2 on layer 1, less on layer 2), and use **Sharpen** sparingly. If the image turns grainy, lower the slider or raise the denoise rather than pushing further.
+6. Check the edge of the planet as you go. Over-sharpening shows as a bright or dark ring around the limb and a "crunchy" texture on the disc. Back off when either appears; a slightly soft image looks better than an artificial one.
+7. Click **Do All** to apply the wavelets to the whole image.
+8. For a colour image, use **RGB Balance > Auto Balance** to correct the colour.
+9. Optionally adjust brightness and contrast with **Histogram** or **Gamma**, without clipping the brightest parts of the planet.
+10. Click **Save image** and save as a 16-bit TIFF (or PNG) for any further editing.
+
+Drizzled images are three times the size, so their detail falls on coarser layers: if layers 1 and 2 make little difference, sharpen layers 2 to 4 instead. Settings that suit one video won't suit another, so treat these values as starting points and compare the result with the unsharpened stack.
 
 ## Composing a Wider Shot
 
