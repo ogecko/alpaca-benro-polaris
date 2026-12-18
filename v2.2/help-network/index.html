@@ -2585,7 +2585,7 @@
 <tr>
 <td><code>NINA.exe</code></td>
 <td>NINA processing images</td>
-<td>Reduce its other work (step 5)</td>
+<td>Change its image settings (step 5)</td>
 </tr>
 <tr>
 <td><code>python.exe</code></td>
@@ -2601,7 +2601,7 @@
 <li><strong>Run Stellarium on another device.</strong> Stellarium redraws the sky continuously, which is heavy work for a MiniPC. Run <a href=".././use-stellarium/#stellarium-mobile-plus">Stellarium PLUS</a> on a phone or tablet, or <a href=".././use-stellarium/#stellarium-desktop">Stellarium Desktop</a> on a laptop, and connect it to the driver over the network. If it must run on the driver's computer, limit its frame rate (see <a href=".././help-stellarium/#s4---desktop-freezes">S4 - Desktop Freezes</a>).</li>
 <li><strong>Open Alpaca Pilot on another device.</strong> Use the browser on your phone, tablet or laptop, not one on the driver's computer. If it won't open, see <a href="#c7---cant-reach-aplocal">C7 - Can't Reach ap.local</a>.</li>
 <li><strong>Stop background work.</strong> Pause Windows Update and OneDrive before you start, disable startup programs you don't need, and close everything that isn't part of your imaging session.</li>
-<li><strong>Lighten the imaging work.</strong> Connect cameras natively rather than through ASCOM where you can, and save images to a fast drive rather than an SD card. Leave stacking and other image processing until after the session.</li>
+<li><strong>Lighten the imaging work.</strong> Change the NINA settings that make each image slow to process, such as using Hocus Focus only for autofocus (see <a href=".././help-nina/#n10---high-cpu-load">N10 - High CPU Load</a>). Connect cameras natively rather than through ASCOM where you can, and save images to a fast drive rather than an SD card. Leave stacking and other image processing until after the session.</li>
 <li><strong>Turn off extra driver logging.</strong> In Alpaca Pilot's log settings, turn off <strong>Log Kinematics Position</strong> and the <strong>Polling</strong> options (all off by default), unless you are investigating a problem.</li>
 </ol>
 <p>Aim for at least 40% of the CPU free while imaging. You can check this in <strong>Task Manager &gt; Performance</strong>.</p>
