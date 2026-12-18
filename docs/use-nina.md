@@ -73,6 +73,8 @@ While Nina has its own star detection and autofocus module, I'd recommend instal
 
 `Hocus Focus` has one of the best star detection algorithms around. It identifies potential stars in your image; assesses them for shape, intensity, size, location; then rejects any outliers; and then measures the remaining stars individual HFR (Half Flux Radius), the smaller the better. Its advanced rejection approach improves the reliability of the summary HFR statistic and summary # stars detected statistic.
 
+On a MiniPC, use `Hocus Focus` only for **Auto Focus** and keep NINA's own **Star Detector**, to reduce the CPU load of each image. See [N10 - High CPU Load](./help-nina.md#n10---high-cpu-load).
+
 ![Hocus Focus](images/abp-nina-af-hocus-focus.png)
 
 ### Initial Manual Focus

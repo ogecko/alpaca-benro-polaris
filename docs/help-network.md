@@ -118,7 +118,7 @@ The `CPU` figure is a brief sample and can read low, so check several warnings. 
 | `stellarium.exe` | Stellarium Desktop | Run it on another device (step 2) |
 | `msedge.exe`, `chrome.exe`, `msedgewebview2.exe` | Web browsers, and apps that use Edge to display their pages | Open Alpaca Pilot on another device (step 3) |
 | `OneDrive.exe`, `SearchIndexer.exe`, `MoUsoCoreWorker.exe` | File syncing, search indexing and Windows Update | Pause them while imaging (step 4) |
-| `NINA.exe` | NINA processing images | Reduce its other work (step 5) |
+| `NINA.exe` | NINA processing images | Change its image settings (step 5) |
 | `python.exe` | Usually the Alpaca Driver | Turn off extra logging (step 6) |
 
 **Recommendations:**
@@ -129,7 +129,7 @@ Start with the programs named in your log, then work through the rest:
 2. **Run Stellarium on another device.** Stellarium redraws the sky continuously, which is heavy work for a MiniPC. Run [Stellarium PLUS](./use-stellarium.md#stellarium-mobile-plus) on a phone or tablet, or [Stellarium Desktop](./use-stellarium.md#stellarium-desktop) on a laptop, and connect it to the driver over the network. If it must run on the driver's computer, limit its frame rate (see [S4 - Desktop Freezes](./help-stellarium.md#s4---desktop-freezes)).
 3. **Open Alpaca Pilot on another device.** Use the browser on your phone, tablet or laptop, not one on the driver's computer. If it won't open, see [C7 - Can't Reach ap.local](#c7---cant-reach-aplocal).
 4. **Stop background work.** Pause Windows Update and OneDrive before you start, disable startup programs you don't need, and close everything that isn't part of your imaging session.
-5. **Lighten the imaging work.** Connect cameras natively rather than through ASCOM where you can, and save images to a fast drive rather than an SD card. Leave stacking and other image processing until after the session.
+5. **Lighten the imaging work.** Change the NINA settings that make each image slow to process, such as using Hocus Focus only for autofocus (see [N10 - High CPU Load](./help-nina.md#n10---high-cpu-load)). Connect cameras natively rather than through ASCOM where you can, and save images to a fast drive rather than an SD card. Leave stacking and other image processing until after the session.
 6. **Turn off extra driver logging.** In Alpaca Pilot's log settings, turn off **Log Kinematics Position** and the **Polling** options (all off by default), unless you are investigating a problem.
 
 Aim for at least 40% of the CPU free while imaging. You can check this in **Task Manager > Performance**.
