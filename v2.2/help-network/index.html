@@ -2538,26 +2538,77 @@
 <p>Below are common causes and troubleshooting guidance.</p>
 <hr />
 <h3 id="c3-1-cpu-blocking">C3-1 CPU Blocking<a class="headerlink" href="#c3-1-cpu-blocking" title="Permanent link">&para;</a></h3>
-<p>If the Mini-PC CPU is heavily loaded, the Alpaca Driver may not process incoming messages in time.</p>
+<p>The driver's control loop needs a small amount of CPU time, several times a second. If the computer is too busy, the loop runs late: the motors keep their last speed, guiding sees a sudden jump, and a long enough stall can drop the connection to the Polaris.</p>
 <p><strong>Check:</strong></p>
+<p>Look in the driver's log, <code>alpaca-benro-polaris/logs/alpaca.log</code>, for these warnings:</p>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>-&gt;&gt; Heartbeat lag detected:   pulse 0.954s (expected 0.100s) CPU: 76.9% ...
+</span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>-&gt;&gt; Event loop lag detected:  slept 0.888s (expected 0.500s) CPU: 66.1% ...
+</span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>-&gt;&gt; Polaris position update:    lag 0.775s (expected 0.200s) CPU: 100.0% ...
+</span><span id="__span-1-4"><a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a>-&gt;&gt; HIGH CPU LOAD breakdown:  NINA.exe 20.8%, MsMpEng.exe 8.0%, python.exe 7.2%, ...
+</span></code></pre></div>
 <ul>
-<li>Open <strong>Task Manager → Performance</strong></li>
-<li>Confirm CPU usage is stable and not near 100%</li>
-<li>Watch for spikes during imaging operations</li>
+<li><strong>An occasional lag under a &frac12; second</strong> is usually harmless.</li>
+<li><strong>Frequent lags, or lags of several seconds,</strong> need fixing.</li>
+<li><strong><code>Polaris position update</code> lags on their own,</strong> without the other warnings, point to the Wi-Fi connection instead. See the other C3 causes below.</li>
 </ul>
+<p>The <code>CPU</code> figure is a brief sample and can read low, so check several warnings. The <code>HIGH CPU LOAD breakdown</code> line names the busiest programs.</p>
 <p><strong>Common causes:</strong></p>
-<ul>
-<li>ASCOM drivers blocking the message loop</li>
-<li>Antivirus scanning during capture</li>
-<li>Windows Update running in background</li>
-<li>Slow storage (SD cards / eMMC systems under load)</li>
-</ul>
+<table>
+<thead>
+<tr>
+<th>Program in the log</th>
+<th>What it is</th>
+<th>What to do</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>MsMpEng.exe</code></td>
+<td>Microsoft Defender virus scan</td>
+<td>Exclude the driver and image folders (step 1)</td>
+</tr>
+<tr>
+<td><code>stellarium.exe</code></td>
+<td>Stellarium Desktop</td>
+<td>Run it on another device (step 2)</td>
+</tr>
+<tr>
+<td><code>msedge.exe</code>, <code>chrome.exe</code>, <code>msedgewebview2.exe</code></td>
+<td>Web browsers, and apps that use Edge to display their pages</td>
+<td>Open Alpaca Pilot on another device (step 3)</td>
+</tr>
+<tr>
+<td><code>OneDrive.exe</code>, <code>SearchIndexer.exe</code>, <code>MoUsoCoreWorker.exe</code></td>
+<td>File syncing, search indexing and Windows Update</td>
+<td>Pause them while imaging (step 4)</td>
+</tr>
+<tr>
+<td><code>NINA.exe</code></td>
+<td>NINA processing images</td>
+<td>Reduce its other work (step 5)</td>
+</tr>
+<tr>
+<td><code>python.exe</code></td>
+<td>Usually the Alpaca Driver</td>
+<td>Turn off extra logging (step 6)</td>
+</tr>
+</tbody>
+</table>
 <p><strong>Recommendations:</strong></p>
+<p>Start with the programs named in your log, then work through the rest:</p>
+<ol>
+<li><strong>Stop virus scans during imaging.</strong> Exclude the Alpaca Driver and NINA image folders from Microsoft Defender, and move its scheduled scan and Windows maintenance to the daytime. <a href=".././install-minipc/#defender-scans">Defender Scans</a> in the MiniPC setup has the steps. You don't need to turn Defender off.</li>
+<li><strong>Run Stellarium on another device.</strong> Stellarium redraws the sky continuously, which is heavy work for a MiniPC. Run <a href=".././use-stellarium/#stellarium-mobile-plus">Stellarium PLUS</a> on a phone or tablet, or <a href=".././use-stellarium/#stellarium-desktop">Stellarium Desktop</a> on a laptop, and connect it to the driver over the network. If it must run on the driver's computer, limit its frame rate (see <a href=".././help-stellarium/#s4---desktop-freezes">S4 - Desktop Freezes</a>).</li>
+<li><strong>Open Alpaca Pilot on another device.</strong> Use the browser on your phone, tablet or laptop, not one on the driver's computer. If it won't open, see <a href="#c7---cant-reach-aplocal">C7 - Can't Reach ap.local</a>.</li>
+<li><strong>Stop background work.</strong> Pause Windows Update and OneDrive before you start, disable startup programs you don't need, and close everything that isn't part of your imaging session.</li>
+<li><strong>Lighten the imaging work.</strong> Connect cameras natively rather than through ASCOM where you can, and save images to a fast drive rather than an SD card. Leave stacking and other image processing until after the session.</li>
+<li><strong>Turn off extra driver logging.</strong> In Alpaca Pilot's log settings, turn off <strong>Log Kinematics Position</strong> and the <strong>Polling</strong> options (all off by default), unless you are investigating a problem.</li>
+</ol>
+<p>Aim for at least 40% of the CPU free while imaging. You can check this in <strong>Task Manager &gt; Performance</strong>.</p>
+<p><strong>If the lag continues:</strong></p>
 <ul>
-<li>Where possible, connect to cameras natively rather than through ASCOM</li>
-<li>Disable unnecessary startup programs</li>
-<li>Exclude Alpaca directory from antivirus real-time scanning</li>
-<li>Ensure at least 40% CPU headroom during imaging</li>
+<li><strong>The CPU isn't busy:</strong> turn on <strong>Log Heartbeat Stack Traces</strong> in Alpaca Pilot's log settings. Each heartbeat lag then logs a stack trace showing what the driver was doing. Include that part of the log if you report the problem. Turn the setting off again afterwards.</li>
+<li><strong>The CPU is still near 100%:</strong> the computer may be too slow to do everything at once. Move some of the work to a second computer, or use a faster one (see <a href=".././install-minipc/#choosing-a-minipc">Choosing a MiniPC</a>).</li>
 </ul>
 <hr />
 <h3 id="c3-2-dhcp-lease-rejection">C3-2 DHCP Lease Rejection<a class="headerlink" href="#c3-2-dhcp-lease-rejection" title="Permanent link">&para;</a></h3>
@@ -2575,7 +2626,7 @@
 </ul>
 <p><strong>Check:</strong></p>
 <p>Check Windows Event Viewer:</p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>Windows Logs → System → Filter for “DHCP”
+<div class="language-text highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>Windows Logs → System → Filter for “DHCP”
 </span></code></pre></div>
 <p><strong>Recommended Fix:</strong></p>
 <p>The most reliable solution is to eliminate DHCP from this link:</p>
@@ -2716,17 +2767,17 @@
 <li>Check you do not have a Virtual Private Network (VPN) enabled.</li>
 <li>
 <p>Check for IP connectivity to the Polaris by using a Command Window to ping the Benro Polaris.
-<div class="language-text highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>C:\Users\Astro&gt; ping 192.168.0.1
-</span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>Reply from 192.168.0.1: bytes=32 time=1ms TTL=64
-</span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>Reply from 192.168.0.1: bytes=32 time=2ms TTL=64
-</span><span id="__span-2-4"><a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a>Reply from 192.168.0.1: bytes=32 time=2ms TTL=64
-</span><span id="__span-2-5"><a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a>Reply from 192.168.0.1: bytes=32 time=2ms TTL=64
-</span><span id="__span-2-6"><a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a>
-</span><span id="__span-2-7"><a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a>Ping statistics for 192.168.0.1:
-</span><span id="__span-2-8"><a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a>    Packets: Sent = 4, Received = 4, Lost = 0 (0% loss),
-</span><span id="__span-2-9"><a id="__codelineno-2-9" name="__codelineno-2-9" href="#__codelineno-2-9"></a>Approximate round trip times in milli-seconds:
-</span><span id="__span-2-10"><a id="__codelineno-2-10" name="__codelineno-2-10" href="#__codelineno-2-10"></a>    Minimum = 1ms, Maximum = 2ms, Average = 1ms
-</span><span id="__span-2-11"><a id="__codelineno-2-11" name="__codelineno-2-11" href="#__codelineno-2-11"></a>C:\Users\Astro&gt; 
+<div class="language-text highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>C:\Users\Astro&gt; ping 192.168.0.1
+</span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>Reply from 192.168.0.1: bytes=32 time=1ms TTL=64
+</span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>Reply from 192.168.0.1: bytes=32 time=2ms TTL=64
+</span><span id="__span-3-4"><a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a>Reply from 192.168.0.1: bytes=32 time=2ms TTL=64
+</span><span id="__span-3-5"><a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a>Reply from 192.168.0.1: bytes=32 time=2ms TTL=64
+</span><span id="__span-3-6"><a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a>
+</span><span id="__span-3-7"><a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a>Ping statistics for 192.168.0.1:
+</span><span id="__span-3-8"><a id="__codelineno-3-8" name="__codelineno-3-8" href="#__codelineno-3-8"></a>    Packets: Sent = 4, Received = 4, Lost = 0 (0% loss),
+</span><span id="__span-3-9"><a id="__codelineno-3-9" name="__codelineno-3-9" href="#__codelineno-3-9"></a>Approximate round trip times in milli-seconds:
+</span><span id="__span-3-10"><a id="__codelineno-3-10" name="__codelineno-3-10" href="#__codelineno-3-10"></a>    Minimum = 1ms, Maximum = 2ms, Average = 1ms
+</span><span id="__span-3-11"><a id="__codelineno-3-11" name="__codelineno-3-11" href="#__codelineno-3-11"></a>C:\Users\Astro&gt; 
 </span></code></pre></div></p>
 </li>
 <li>
@@ -2739,231 +2790,231 @@
 <li>To open PowerShell, from the Run menu type <code>PowerShell</code> and click the <code>Windows PowerShell</code> App</li>
 <li>
 <p>To list all interfaces, including MAC Address and current status
-    <div class="language-text highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>PS C:\&gt; Get-NetAdapter
-</span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>
-</span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>Name                      InterfaceDescription                    ifIndex Status       MacAddress             LinkSpeed
-</span><span id="__span-3-4"><a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a>----                      --------------------                    ------- ------       ----------             ---------
-</span><span id="__span-3-5"><a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a>Wi-Fi                     Intel(R) Wi-Fi 6 AX201 160MHz                22 Up           80-38-FB-4C-AB-85       1.9 Gbps
-</span><span id="__span-3-6"><a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a>Loopback                  Microsoft KM-TEST Loopback Adapter           21 Up           02-00-4C-4F-4F-50       1.2 Gbps
-</span><span id="__span-3-7"><a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a>Local Area Connection* 15 Microsoft Wi-Fi Direct Virtual Ada...#7      16 Up           A8-29-48-B0-19-0B          0 bps
-</span><span id="__span-3-8"><a id="__codelineno-3-8" name="__codelineno-3-8" href="#__codelineno-3-8"></a>Bluetooth Network Conn... Bluetooth Device (Personal Area Netw...      15 Disconnected 80-38-FB-4C-AB-89         3 Mbps
-</span><span id="__span-3-9"><a id="__codelineno-3-9" name="__codelineno-3-9" href="#__codelineno-3-9"></a>Ethernet                  Realtek PCIe GbE Family Controller           14 Disconnected 00-CE-39-D1-58-BF          0 bps
-</span><span id="__span-3-10"><a id="__codelineno-3-10" name="__codelineno-3-10" href="#__codelineno-3-10"></a>Wi-Fi 2                   TP-Link Wireless USB Adapter                 10 Up           A8-29-48-B0-19-0B      72.2 Mbps
+    <div class="language-text highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>PS C:\&gt; Get-NetAdapter
+</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>
+</span><span id="__span-4-3"><a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>Name                      InterfaceDescription                    ifIndex Status       MacAddress             LinkSpeed
+</span><span id="__span-4-4"><a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a>----                      --------------------                    ------- ------       ----------             ---------
+</span><span id="__span-4-5"><a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a>Wi-Fi                     Intel(R) Wi-Fi 6 AX201 160MHz                22 Up           80-38-FB-4C-AB-85       1.9 Gbps
+</span><span id="__span-4-6"><a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a>Loopback                  Microsoft KM-TEST Loopback Adapter           21 Up           02-00-4C-4F-4F-50       1.2 Gbps
+</span><span id="__span-4-7"><a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a>Local Area Connection* 15 Microsoft Wi-Fi Direct Virtual Ada...#7      16 Up           A8-29-48-B0-19-0B          0 bps
+</span><span id="__span-4-8"><a id="__codelineno-4-8" name="__codelineno-4-8" href="#__codelineno-4-8"></a>Bluetooth Network Conn... Bluetooth Device (Personal Area Netw...      15 Disconnected 80-38-FB-4C-AB-89         3 Mbps
+</span><span id="__span-4-9"><a id="__codelineno-4-9" name="__codelineno-4-9" href="#__codelineno-4-9"></a>Ethernet                  Realtek PCIe GbE Family Controller           14 Disconnected 00-CE-39-D1-58-BF          0 bps
+</span><span id="__span-4-10"><a id="__codelineno-4-10" name="__codelineno-4-10" href="#__codelineno-4-10"></a>Wi-Fi 2                   TP-Link Wireless USB Adapter                 10 Up           A8-29-48-B0-19-0B      72.2 Mbps
 </span></code></pre></div></p>
 </li>
 <li>
 <p>To show driver details.
-    <div class="language-text highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>PS C:\&gt; netsh wlan show drivers
-</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>
-</span><span id="__span-4-3"><a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>Interface name: Wi-Fi 2
-</span><span id="__span-4-4"><a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a>
-</span><span id="__span-4-5"><a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a>    Driver                    : TP-Link Wireless USB Adapter
-</span><span id="__span-4-6"><a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a>    Vendor                    : Realtek Semiconductor Corp.
-</span><span id="__span-4-7"><a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a>    Provider                  : Microsoft
-</span><span id="__span-4-8"><a id="__codelineno-4-8" name="__codelineno-4-8" href="#__codelineno-4-8"></a>    Date                      : 11/07/2011
-</span><span id="__span-4-9"><a id="__codelineno-4-9" name="__codelineno-4-9" href="#__codelineno-4-9"></a>    Version                   : 1030.38.712.2019
-</span><span id="__span-4-10"><a id="__codelineno-4-10" name="__codelineno-4-10" href="#__codelineno-4-10"></a>    INF file                  : netrtwlanu.inf
-</span><span id="__span-4-11"><a id="__codelineno-4-11" name="__codelineno-4-11" href="#__codelineno-4-11"></a>    Type                      : Native Wi-Fi Driver
-</span><span id="__span-4-12"><a id="__codelineno-4-12" name="__codelineno-4-12" href="#__codelineno-4-12"></a>    Radio types supported     : 802.11n 802.11g 802.11b 802.11ac 802.11n 802.11a
-</span><span id="__span-4-13"><a id="__codelineno-4-13" name="__codelineno-4-13" href="#__codelineno-4-13"></a>    FIPS 140 mode supported   : Yes
-</span><span id="__span-4-14"><a id="__codelineno-4-14" name="__codelineno-4-14" href="#__codelineno-4-14"></a>    802.11w Management Frame Protection supported : Yes
-</span><span id="__span-4-15"><a id="__codelineno-4-15" name="__codelineno-4-15" href="#__codelineno-4-15"></a>    Hosted network supported  : No
-</span><span id="__span-4-16"><a id="__codelineno-4-16" name="__codelineno-4-16" href="#__codelineno-4-16"></a>    Authentication and cipher supported in infrastructure mode:
-</span><span id="__span-4-17"><a id="__codelineno-4-17" name="__codelineno-4-17" href="#__codelineno-4-17"></a>    Number of supported bands : 2
-</span><span id="__span-4-18"><a id="__codelineno-4-18" name="__codelineno-4-18" href="#__codelineno-4-18"></a>                                2.4 GHz [ 0 MHz - 0 MHz]
-</span><span id="__span-4-19"><a id="__codelineno-4-19" name="__codelineno-4-19" href="#__codelineno-4-19"></a>                                5 GHz [ 0 MHz - 0 MHz]
-</span><span id="__span-4-20"><a id="__codelineno-4-20" name="__codelineno-4-20" href="#__codelineno-4-20"></a>
-</span><span id="__span-4-21"><a id="__codelineno-4-21" name="__codelineno-4-21" href="#__codelineno-4-21"></a>Interface name: Wi-Fi
-</span><span id="__span-4-22"><a id="__codelineno-4-22" name="__codelineno-4-22" href="#__codelineno-4-22"></a>
-</span><span id="__span-4-23"><a id="__codelineno-4-23" name="__codelineno-4-23" href="#__codelineno-4-23"></a>    Driver                    : Intel(R) Wi-Fi 6 AX201 160MHz
-</span><span id="__span-4-24"><a id="__codelineno-4-24" name="__codelineno-4-24" href="#__codelineno-4-24"></a>    Vendor                    : Intel Corporation
-</span><span id="__span-4-25"><a id="__codelineno-4-25" name="__codelineno-4-25" href="#__codelineno-4-25"></a>    Provider                  : Intel
-</span><span id="__span-4-26"><a id="__codelineno-4-26" name="__codelineno-4-26" href="#__codelineno-4-26"></a>    Date                      : 1/05/2024
-</span><span id="__span-4-27"><a id="__codelineno-4-27" name="__codelineno-4-27" href="#__codelineno-4-27"></a>    Version                   : 23.60.1.2
-</span><span id="__span-4-28"><a id="__codelineno-4-28" name="__codelineno-4-28" href="#__codelineno-4-28"></a>    INF file                  : oem12.inf
-</span><span id="__span-4-29"><a id="__codelineno-4-29" name="__codelineno-4-29" href="#__codelineno-4-29"></a>    Type                      : Native Wi-Fi Driver
-</span><span id="__span-4-30"><a id="__codelineno-4-30" name="__codelineno-4-30" href="#__codelineno-4-30"></a>    Radio types supported     : 802.11b 802.11g 802.11n 802.11a 802.11ac 802.11ax
-</span><span id="__span-4-31"><a id="__codelineno-4-31" name="__codelineno-4-31" href="#__codelineno-4-31"></a>    FIPS 140 mode supported   : Yes
-</span><span id="__span-4-32"><a id="__codelineno-4-32" name="__codelineno-4-32" href="#__codelineno-4-32"></a>    802.11w Management Frame Protection supported : Yes
-</span><span id="__span-4-33"><a id="__codelineno-4-33" name="__codelineno-4-33" href="#__codelineno-4-33"></a>    Hosted network supported  : No
-</span><span id="__span-4-34"><a id="__codelineno-4-34" name="__codelineno-4-34" href="#__codelineno-4-34"></a>    Authentication and cipher supported in infrastructure mode:
-</span><span id="__span-4-35"><a id="__codelineno-4-35" name="__codelineno-4-35" href="#__codelineno-4-35"></a>    Number of supported bands : 2
-</span><span id="__span-4-36"><a id="__codelineno-4-36" name="__codelineno-4-36" href="#__codelineno-4-36"></a>                                2.4 GHz [ 0 MHz - 0 MHz]
-</span><span id="__span-4-37"><a id="__codelineno-4-37" name="__codelineno-4-37" href="#__codelineno-4-37"></a>                                5 GHz [ 0 MHz - 0 MHz]
-</span><span id="__span-4-38"><a id="__codelineno-4-38" name="__codelineno-4-38" href="#__codelineno-4-38"></a>    IHV service present       : Yes
-</span><span id="__span-4-39"><a id="__codelineno-4-39" name="__codelineno-4-39" href="#__codelineno-4-39"></a>    IHV adapter OUI           : [00 00 00], type: [00]
-</span><span id="__span-4-40"><a id="__codelineno-4-40" name="__codelineno-4-40" href="#__codelineno-4-40"></a>    IHV extensibility DLL path: C:\WINDOWS\system32\IntelIHVRouter10.dll
-</span><span id="__span-4-41"><a id="__codelineno-4-41" name="__codelineno-4-41" href="#__codelineno-4-41"></a>    IHV UI extensibility ClSID: {00000000-0000-0000-0000-000000000000}
-</span><span id="__span-4-42"><a id="__codelineno-4-42" name="__codelineno-4-42" href="#__codelineno-4-42"></a>    IHV diagnostics CLSID     : {00000000-0000-0000-0000-000000000000}
-</span><span id="__span-4-43"><a id="__codelineno-4-43" name="__codelineno-4-43" href="#__codelineno-4-43"></a>    Wireless Display Supported: Yes (Graphics Driver: Yes, Wi-Fi Driver: Yes)
+    <div class="language-text highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>PS C:\&gt; netsh wlan show drivers
+</span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>
+</span><span id="__span-5-3"><a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a>Interface name: Wi-Fi 2
+</span><span id="__span-5-4"><a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a>
+</span><span id="__span-5-5"><a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a>    Driver                    : TP-Link Wireless USB Adapter
+</span><span id="__span-5-6"><a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a>    Vendor                    : Realtek Semiconductor Corp.
+</span><span id="__span-5-7"><a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a>    Provider                  : Microsoft
+</span><span id="__span-5-8"><a id="__codelineno-5-8" name="__codelineno-5-8" href="#__codelineno-5-8"></a>    Date                      : 11/07/2011
+</span><span id="__span-5-9"><a id="__codelineno-5-9" name="__codelineno-5-9" href="#__codelineno-5-9"></a>    Version                   : 1030.38.712.2019
+</span><span id="__span-5-10"><a id="__codelineno-5-10" name="__codelineno-5-10" href="#__codelineno-5-10"></a>    INF file                  : netrtwlanu.inf
+</span><span id="__span-5-11"><a id="__codelineno-5-11" name="__codelineno-5-11" href="#__codelineno-5-11"></a>    Type                      : Native Wi-Fi Driver
+</span><span id="__span-5-12"><a id="__codelineno-5-12" name="__codelineno-5-12" href="#__codelineno-5-12"></a>    Radio types supported     : 802.11n 802.11g 802.11b 802.11ac 802.11n 802.11a
+</span><span id="__span-5-13"><a id="__codelineno-5-13" name="__codelineno-5-13" href="#__codelineno-5-13"></a>    FIPS 140 mode supported   : Yes
+</span><span id="__span-5-14"><a id="__codelineno-5-14" name="__codelineno-5-14" href="#__codelineno-5-14"></a>    802.11w Management Frame Protection supported : Yes
+</span><span id="__span-5-15"><a id="__codelineno-5-15" name="__codelineno-5-15" href="#__codelineno-5-15"></a>    Hosted network supported  : No
+</span><span id="__span-5-16"><a id="__codelineno-5-16" name="__codelineno-5-16" href="#__codelineno-5-16"></a>    Authentication and cipher supported in infrastructure mode:
+</span><span id="__span-5-17"><a id="__codelineno-5-17" name="__codelineno-5-17" href="#__codelineno-5-17"></a>    Number of supported bands : 2
+</span><span id="__span-5-18"><a id="__codelineno-5-18" name="__codelineno-5-18" href="#__codelineno-5-18"></a>                                2.4 GHz [ 0 MHz - 0 MHz]
+</span><span id="__span-5-19"><a id="__codelineno-5-19" name="__codelineno-5-19" href="#__codelineno-5-19"></a>                                5 GHz [ 0 MHz - 0 MHz]
+</span><span id="__span-5-20"><a id="__codelineno-5-20" name="__codelineno-5-20" href="#__codelineno-5-20"></a>
+</span><span id="__span-5-21"><a id="__codelineno-5-21" name="__codelineno-5-21" href="#__codelineno-5-21"></a>Interface name: Wi-Fi
+</span><span id="__span-5-22"><a id="__codelineno-5-22" name="__codelineno-5-22" href="#__codelineno-5-22"></a>
+</span><span id="__span-5-23"><a id="__codelineno-5-23" name="__codelineno-5-23" href="#__codelineno-5-23"></a>    Driver                    : Intel(R) Wi-Fi 6 AX201 160MHz
+</span><span id="__span-5-24"><a id="__codelineno-5-24" name="__codelineno-5-24" href="#__codelineno-5-24"></a>    Vendor                    : Intel Corporation
+</span><span id="__span-5-25"><a id="__codelineno-5-25" name="__codelineno-5-25" href="#__codelineno-5-25"></a>    Provider                  : Intel
+</span><span id="__span-5-26"><a id="__codelineno-5-26" name="__codelineno-5-26" href="#__codelineno-5-26"></a>    Date                      : 1/05/2024
+</span><span id="__span-5-27"><a id="__codelineno-5-27" name="__codelineno-5-27" href="#__codelineno-5-27"></a>    Version                   : 23.60.1.2
+</span><span id="__span-5-28"><a id="__codelineno-5-28" name="__codelineno-5-28" href="#__codelineno-5-28"></a>    INF file                  : oem12.inf
+</span><span id="__span-5-29"><a id="__codelineno-5-29" name="__codelineno-5-29" href="#__codelineno-5-29"></a>    Type                      : Native Wi-Fi Driver
+</span><span id="__span-5-30"><a id="__codelineno-5-30" name="__codelineno-5-30" href="#__codelineno-5-30"></a>    Radio types supported     : 802.11b 802.11g 802.11n 802.11a 802.11ac 802.11ax
+</span><span id="__span-5-31"><a id="__codelineno-5-31" name="__codelineno-5-31" href="#__codelineno-5-31"></a>    FIPS 140 mode supported   : Yes
+</span><span id="__span-5-32"><a id="__codelineno-5-32" name="__codelineno-5-32" href="#__codelineno-5-32"></a>    802.11w Management Frame Protection supported : Yes
+</span><span id="__span-5-33"><a id="__codelineno-5-33" name="__codelineno-5-33" href="#__codelineno-5-33"></a>    Hosted network supported  : No
+</span><span id="__span-5-34"><a id="__codelineno-5-34" name="__codelineno-5-34" href="#__codelineno-5-34"></a>    Authentication and cipher supported in infrastructure mode:
+</span><span id="__span-5-35"><a id="__codelineno-5-35" name="__codelineno-5-35" href="#__codelineno-5-35"></a>    Number of supported bands : 2
+</span><span id="__span-5-36"><a id="__codelineno-5-36" name="__codelineno-5-36" href="#__codelineno-5-36"></a>                                2.4 GHz [ 0 MHz - 0 MHz]
+</span><span id="__span-5-37"><a id="__codelineno-5-37" name="__codelineno-5-37" href="#__codelineno-5-37"></a>                                5 GHz [ 0 MHz - 0 MHz]
+</span><span id="__span-5-38"><a id="__codelineno-5-38" name="__codelineno-5-38" href="#__codelineno-5-38"></a>    IHV service present       : Yes
+</span><span id="__span-5-39"><a id="__codelineno-5-39" name="__codelineno-5-39" href="#__codelineno-5-39"></a>    IHV adapter OUI           : [00 00 00], type: [00]
+</span><span id="__span-5-40"><a id="__codelineno-5-40" name="__codelineno-5-40" href="#__codelineno-5-40"></a>    IHV extensibility DLL path: C:\WINDOWS\system32\IntelIHVRouter10.dll
+</span><span id="__span-5-41"><a id="__codelineno-5-41" name="__codelineno-5-41" href="#__codelineno-5-41"></a>    IHV UI extensibility ClSID: {00000000-0000-0000-0000-000000000000}
+</span><span id="__span-5-42"><a id="__codelineno-5-42" name="__codelineno-5-42" href="#__codelineno-5-42"></a>    IHV diagnostics CLSID     : {00000000-0000-0000-0000-000000000000}
+</span><span id="__span-5-43"><a id="__codelineno-5-43" name="__codelineno-5-43" href="#__codelineno-5-43"></a>    Wireless Display Supported: Yes (Graphics Driver: Yes, Wi-Fi Driver: Yes)
 </span></code></pre></div></p>
 </li>
 <li>
 <p>To show Wi-Fi connection details (SSID, signal strength, bitrate, BSSID)
-    <div class="language-text highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>PS C:\&gt; netsh wlan show interfaces
-</span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>
-</span><span id="__span-5-3"><a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a>There are 2 interfaces on the system:
-</span><span id="__span-5-4"><a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a>
-</span><span id="__span-5-5"><a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a>    Name                   : Wi-Fi 2
-</span><span id="__span-5-6"><a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a>    Description            : TP-Link Wireless USB Adapter
-</span><span id="__span-5-7"><a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a>    GUID                   : 41e960f6-3ef5-49fa-9372-0d229f7e8284
-</span><span id="__span-5-8"><a id="__codelineno-5-8" name="__codelineno-5-8" href="#__codelineno-5-8"></a>    Physical address       : a8:29:48:b0:19:0b
-</span><span id="__span-5-9"><a id="__codelineno-5-9" name="__codelineno-5-9" href="#__codelineno-5-9"></a>    Interface type         : Primary
-</span><span id="__span-5-10"><a id="__codelineno-5-10" name="__codelineno-5-10" href="#__codelineno-5-10"></a>    State                  : connected
-</span><span id="__span-5-11"><a id="__codelineno-5-11" name="__codelineno-5-11" href="#__codelineno-5-11"></a>    SSID                   : polaris_b83c06
-</span><span id="__span-5-12"><a id="__codelineno-5-12" name="__codelineno-5-12" href="#__codelineno-5-12"></a>    AP BSSID               : 94:bb:43:c9:e1:f1
-</span><span id="__span-5-13"><a id="__codelineno-5-13" name="__codelineno-5-13" href="#__codelineno-5-13"></a>    Band                   : 2.4 GHz
-</span><span id="__span-5-14"><a id="__codelineno-5-14" name="__codelineno-5-14" href="#__codelineno-5-14"></a>    Channel                : 9
-</span><span id="__span-5-15"><a id="__codelineno-5-15" name="__codelineno-5-15" href="#__codelineno-5-15"></a>    Network type           : Infrastructure
-</span><span id="__span-5-16"><a id="__codelineno-5-16" name="__codelineno-5-16" href="#__codelineno-5-16"></a>    Radio type             : 802.11n
-</span><span id="__span-5-17"><a id="__codelineno-5-17" name="__codelineno-5-17" href="#__codelineno-5-17"></a>    Authentication         : Open
-</span><span id="__span-5-18"><a id="__codelineno-5-18" name="__codelineno-5-18" href="#__codelineno-5-18"></a>    Cipher                 : None
-</span><span id="__span-5-19"><a id="__codelineno-5-19" name="__codelineno-5-19" href="#__codelineno-5-19"></a>    Connection mode        : Auto Connect
-</span><span id="__span-5-20"><a id="__codelineno-5-20" name="__codelineno-5-20" href="#__codelineno-5-20"></a>    Receive rate (Mbps)    : 72.2
-</span><span id="__span-5-21"><a id="__codelineno-5-21" name="__codelineno-5-21" href="#__codelineno-5-21"></a>    Transmit rate (Mbps)   : 72.2
-</span><span id="__span-5-22"><a id="__codelineno-5-22" name="__codelineno-5-22" href="#__codelineno-5-22"></a>    Signal                 : 100%
-</span><span id="__span-5-23"><a id="__codelineno-5-23" name="__codelineno-5-23" href="#__codelineno-5-23"></a>    Rssi                   : -29
-</span><span id="__span-5-24"><a id="__codelineno-5-24" name="__codelineno-5-24" href="#__codelineno-5-24"></a>    Profile                : polaris_b83c06
-</span><span id="__span-5-25"><a id="__codelineno-5-25" name="__codelineno-5-25" href="#__codelineno-5-25"></a>    QoS MSCS Configured         : 0
-</span><span id="__span-5-26"><a id="__codelineno-5-26" name="__codelineno-5-26" href="#__codelineno-5-26"></a>    QoS Map Configured          : 0
-</span><span id="__span-5-27"><a id="__codelineno-5-27" name="__codelineno-5-27" href="#__codelineno-5-27"></a>    QoS Map Allowed by Policy   : 0
-</span><span id="__span-5-28"><a id="__codelineno-5-28" name="__codelineno-5-28" href="#__codelineno-5-28"></a>
-</span><span id="__span-5-29"><a id="__codelineno-5-29" name="__codelineno-5-29" href="#__codelineno-5-29"></a>    Name                   : Wi-Fi
-</span><span id="__span-5-30"><a id="__codelineno-5-30" name="__codelineno-5-30" href="#__codelineno-5-30"></a>    Description            : Intel(R) Wi-Fi 6 AX201 160MHz
-</span><span id="__span-5-31"><a id="__codelineno-5-31" name="__codelineno-5-31" href="#__codelineno-5-31"></a>    GUID                   : b67dddca-5819-4bb0-b2cf-9544bce8334f
-</span><span id="__span-5-32"><a id="__codelineno-5-32" name="__codelineno-5-32" href="#__codelineno-5-32"></a>    Physical address       : 80:38:fb:4c:ab:85
-</span><span id="__span-5-33"><a id="__codelineno-5-33" name="__codelineno-5-33" href="#__codelineno-5-33"></a>    Interface type         : Primary
-</span><span id="__span-5-34"><a id="__codelineno-5-34" name="__codelineno-5-34" href="#__codelineno-5-34"></a>    State                  : connected
-</span><span id="__span-5-35"><a id="__codelineno-5-35" name="__codelineno-5-35" href="#__codelineno-5-35"></a>    SSID                   : atlas_6G
-</span><span id="__span-5-36"><a id="__codelineno-5-36" name="__codelineno-5-36" href="#__codelineno-5-36"></a>    AP BSSID               : a0:36:bc:40:77:8c
-</span><span id="__span-5-37"><a id="__codelineno-5-37" name="__codelineno-5-37" href="#__codelineno-5-37"></a>    Band                   : 5 GHz
-</span><span id="__span-5-38"><a id="__codelineno-5-38" name="__codelineno-5-38" href="#__codelineno-5-38"></a>    Channel                : 36
-</span><span id="__span-5-39"><a id="__codelineno-5-39" name="__codelineno-5-39" href="#__codelineno-5-39"></a>    Connected Akm-cipher   : [ akm = 00-0f-ac:02, cipher =  00-0f-ac:04 ]
-</span><span id="__span-5-40"><a id="__codelineno-5-40" name="__codelineno-5-40" href="#__codelineno-5-40"></a>    Network type           : Infrastructure
-</span><span id="__span-5-41"><a id="__codelineno-5-41" name="__codelineno-5-41" href="#__codelineno-5-41"></a>    Radio type             : 802.11ax
-</span><span id="__span-5-42"><a id="__codelineno-5-42" name="__codelineno-5-42" href="#__codelineno-5-42"></a>    Authentication         : WPA2-Personal
-</span><span id="__span-5-43"><a id="__codelineno-5-43" name="__codelineno-5-43" href="#__codelineno-5-43"></a>    Cipher                 : CCMP
-</span><span id="__span-5-44"><a id="__codelineno-5-44" name="__codelineno-5-44" href="#__codelineno-5-44"></a>    Connection mode        : Auto Connect
-</span><span id="__span-5-45"><a id="__codelineno-5-45" name="__codelineno-5-45" href="#__codelineno-5-45"></a>    Receive rate (Mbps)    : 2402
-</span><span id="__span-5-46"><a id="__codelineno-5-46" name="__codelineno-5-46" href="#__codelineno-5-46"></a>    Transmit rate (Mbps)   : 1633
-</span><span id="__span-5-47"><a id="__codelineno-5-47" name="__codelineno-5-47" href="#__codelineno-5-47"></a>    Signal                 : 87%
-</span><span id="__span-5-48"><a id="__codelineno-5-48" name="__codelineno-5-48" href="#__codelineno-5-48"></a>    Rssi                   : -51
-</span><span id="__span-5-49"><a id="__codelineno-5-49" name="__codelineno-5-49" href="#__codelineno-5-49"></a>    Profile                : atlas_6G
-</span><span id="__span-5-50"><a id="__codelineno-5-50" name="__codelineno-5-50" href="#__codelineno-5-50"></a>    QoS MSCS Configured         : 0
-</span><span id="__span-5-51"><a id="__codelineno-5-51" name="__codelineno-5-51" href="#__codelineno-5-51"></a>    QoS Map Configured          : 0
-</span><span id="__span-5-52"><a id="__codelineno-5-52" name="__codelineno-5-52" href="#__codelineno-5-52"></a>    QoS Map Allowed by Policy   : 0
+    <div class="language-text highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>PS C:\&gt; netsh wlan show interfaces
+</span><span id="__span-6-2"><a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>
+</span><span id="__span-6-3"><a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a>There are 2 interfaces on the system:
+</span><span id="__span-6-4"><a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a>
+</span><span id="__span-6-5"><a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a>    Name                   : Wi-Fi 2
+</span><span id="__span-6-6"><a id="__codelineno-6-6" name="__codelineno-6-6" href="#__codelineno-6-6"></a>    Description            : TP-Link Wireless USB Adapter
+</span><span id="__span-6-7"><a id="__codelineno-6-7" name="__codelineno-6-7" href="#__codelineno-6-7"></a>    GUID                   : 41e960f6-3ef5-49fa-9372-0d229f7e8284
+</span><span id="__span-6-8"><a id="__codelineno-6-8" name="__codelineno-6-8" href="#__codelineno-6-8"></a>    Physical address       : a8:29:48:b0:19:0b
+</span><span id="__span-6-9"><a id="__codelineno-6-9" name="__codelineno-6-9" href="#__codelineno-6-9"></a>    Interface type         : Primary
+</span><span id="__span-6-10"><a id="__codelineno-6-10" name="__codelineno-6-10" href="#__codelineno-6-10"></a>    State                  : connected
+</span><span id="__span-6-11"><a id="__codelineno-6-11" name="__codelineno-6-11" href="#__codelineno-6-11"></a>    SSID                   : polaris_b83c06
+</span><span id="__span-6-12"><a id="__codelineno-6-12" name="__codelineno-6-12" href="#__codelineno-6-12"></a>    AP BSSID               : 94:bb:43:c9:e1:f1
+</span><span id="__span-6-13"><a id="__codelineno-6-13" name="__codelineno-6-13" href="#__codelineno-6-13"></a>    Band                   : 2.4 GHz
+</span><span id="__span-6-14"><a id="__codelineno-6-14" name="__codelineno-6-14" href="#__codelineno-6-14"></a>    Channel                : 9
+</span><span id="__span-6-15"><a id="__codelineno-6-15" name="__codelineno-6-15" href="#__codelineno-6-15"></a>    Network type           : Infrastructure
+</span><span id="__span-6-16"><a id="__codelineno-6-16" name="__codelineno-6-16" href="#__codelineno-6-16"></a>    Radio type             : 802.11n
+</span><span id="__span-6-17"><a id="__codelineno-6-17" name="__codelineno-6-17" href="#__codelineno-6-17"></a>    Authentication         : Open
+</span><span id="__span-6-18"><a id="__codelineno-6-18" name="__codelineno-6-18" href="#__codelineno-6-18"></a>    Cipher                 : None
+</span><span id="__span-6-19"><a id="__codelineno-6-19" name="__codelineno-6-19" href="#__codelineno-6-19"></a>    Connection mode        : Auto Connect
+</span><span id="__span-6-20"><a id="__codelineno-6-20" name="__codelineno-6-20" href="#__codelineno-6-20"></a>    Receive rate (Mbps)    : 72.2
+</span><span id="__span-6-21"><a id="__codelineno-6-21" name="__codelineno-6-21" href="#__codelineno-6-21"></a>    Transmit rate (Mbps)   : 72.2
+</span><span id="__span-6-22"><a id="__codelineno-6-22" name="__codelineno-6-22" href="#__codelineno-6-22"></a>    Signal                 : 100%
+</span><span id="__span-6-23"><a id="__codelineno-6-23" name="__codelineno-6-23" href="#__codelineno-6-23"></a>    Rssi                   : -29
+</span><span id="__span-6-24"><a id="__codelineno-6-24" name="__codelineno-6-24" href="#__codelineno-6-24"></a>    Profile                : polaris_b83c06
+</span><span id="__span-6-25"><a id="__codelineno-6-25" name="__codelineno-6-25" href="#__codelineno-6-25"></a>    QoS MSCS Configured         : 0
+</span><span id="__span-6-26"><a id="__codelineno-6-26" name="__codelineno-6-26" href="#__codelineno-6-26"></a>    QoS Map Configured          : 0
+</span><span id="__span-6-27"><a id="__codelineno-6-27" name="__codelineno-6-27" href="#__codelineno-6-27"></a>    QoS Map Allowed by Policy   : 0
+</span><span id="__span-6-28"><a id="__codelineno-6-28" name="__codelineno-6-28" href="#__codelineno-6-28"></a>
+</span><span id="__span-6-29"><a id="__codelineno-6-29" name="__codelineno-6-29" href="#__codelineno-6-29"></a>    Name                   : Wi-Fi
+</span><span id="__span-6-30"><a id="__codelineno-6-30" name="__codelineno-6-30" href="#__codelineno-6-30"></a>    Description            : Intel(R) Wi-Fi 6 AX201 160MHz
+</span><span id="__span-6-31"><a id="__codelineno-6-31" name="__codelineno-6-31" href="#__codelineno-6-31"></a>    GUID                   : b67dddca-5819-4bb0-b2cf-9544bce8334f
+</span><span id="__span-6-32"><a id="__codelineno-6-32" name="__codelineno-6-32" href="#__codelineno-6-32"></a>    Physical address       : 80:38:fb:4c:ab:85
+</span><span id="__span-6-33"><a id="__codelineno-6-33" name="__codelineno-6-33" href="#__codelineno-6-33"></a>    Interface type         : Primary
+</span><span id="__span-6-34"><a id="__codelineno-6-34" name="__codelineno-6-34" href="#__codelineno-6-34"></a>    State                  : connected
+</span><span id="__span-6-35"><a id="__codelineno-6-35" name="__codelineno-6-35" href="#__codelineno-6-35"></a>    SSID                   : atlas_6G
+</span><span id="__span-6-36"><a id="__codelineno-6-36" name="__codelineno-6-36" href="#__codelineno-6-36"></a>    AP BSSID               : a0:36:bc:40:77:8c
+</span><span id="__span-6-37"><a id="__codelineno-6-37" name="__codelineno-6-37" href="#__codelineno-6-37"></a>    Band                   : 5 GHz
+</span><span id="__span-6-38"><a id="__codelineno-6-38" name="__codelineno-6-38" href="#__codelineno-6-38"></a>    Channel                : 36
+</span><span id="__span-6-39"><a id="__codelineno-6-39" name="__codelineno-6-39" href="#__codelineno-6-39"></a>    Connected Akm-cipher   : [ akm = 00-0f-ac:02, cipher =  00-0f-ac:04 ]
+</span><span id="__span-6-40"><a id="__codelineno-6-40" name="__codelineno-6-40" href="#__codelineno-6-40"></a>    Network type           : Infrastructure
+</span><span id="__span-6-41"><a id="__codelineno-6-41" name="__codelineno-6-41" href="#__codelineno-6-41"></a>    Radio type             : 802.11ax
+</span><span id="__span-6-42"><a id="__codelineno-6-42" name="__codelineno-6-42" href="#__codelineno-6-42"></a>    Authentication         : WPA2-Personal
+</span><span id="__span-6-43"><a id="__codelineno-6-43" name="__codelineno-6-43" href="#__codelineno-6-43"></a>    Cipher                 : CCMP
+</span><span id="__span-6-44"><a id="__codelineno-6-44" name="__codelineno-6-44" href="#__codelineno-6-44"></a>    Connection mode        : Auto Connect
+</span><span id="__span-6-45"><a id="__codelineno-6-45" name="__codelineno-6-45" href="#__codelineno-6-45"></a>    Receive rate (Mbps)    : 2402
+</span><span id="__span-6-46"><a id="__codelineno-6-46" name="__codelineno-6-46" href="#__codelineno-6-46"></a>    Transmit rate (Mbps)   : 1633
+</span><span id="__span-6-47"><a id="__codelineno-6-47" name="__codelineno-6-47" href="#__codelineno-6-47"></a>    Signal                 : 87%
+</span><span id="__span-6-48"><a id="__codelineno-6-48" name="__codelineno-6-48" href="#__codelineno-6-48"></a>    Rssi                   : -51
+</span><span id="__span-6-49"><a id="__codelineno-6-49" name="__codelineno-6-49" href="#__codelineno-6-49"></a>    Profile                : atlas_6G
+</span><span id="__span-6-50"><a id="__codelineno-6-50" name="__codelineno-6-50" href="#__codelineno-6-50"></a>    QoS MSCS Configured         : 0
+</span><span id="__span-6-51"><a id="__codelineno-6-51" name="__codelineno-6-51" href="#__codelineno-6-51"></a>    QoS Map Configured          : 0
+</span><span id="__span-6-52"><a id="__codelineno-6-52" name="__codelineno-6-52" href="#__codelineno-6-52"></a>    QoS Map Allowed by Policy   : 0
 </span></code></pre></div></p>
 </li>
 <li>
 <p>To show more detailed info on network interfaces, IP addresses (IPv4/IPv6), MAC address, and status.
-    <div class="language-text highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>PS C:\&gt; Get-NetIPConfiguration
-</span><span id="__span-6-2"><a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>
-</span><span id="__span-6-3"><a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a>InterfaceAlias       : Loopback
-</span><span id="__span-6-4"><a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a>InterfaceIndex       : 21
-</span><span id="__span-6-5"><a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a>InterfaceDescription : Microsoft KM-TEST Loopback Adapter
-</span><span id="__span-6-6"><a id="__codelineno-6-6" name="__codelineno-6-6" href="#__codelineno-6-6"></a>NetProfile.Name      : Unidentified network
-</span><span id="__span-6-7"><a id="__codelineno-6-7" name="__codelineno-6-7" href="#__codelineno-6-7"></a>IPv4Address          : 169.254.176.36
-</span><span id="__span-6-8"><a id="__codelineno-6-8" name="__codelineno-6-8" href="#__codelineno-6-8"></a>IPv6DefaultGateway   :
-</span><span id="__span-6-9"><a id="__codelineno-6-9" name="__codelineno-6-9" href="#__codelineno-6-9"></a>IPv4DefaultGateway   :
-</span><span id="__span-6-10"><a id="__codelineno-6-10" name="__codelineno-6-10" href="#__codelineno-6-10"></a>DNSServer            : fec0:0:0:ffff::1
-</span><span id="__span-6-11"><a id="__codelineno-6-11" name="__codelineno-6-11" href="#__codelineno-6-11"></a>                      fec0:0:0:ffff::2
-</span><span id="__span-6-12"><a id="__codelineno-6-12" name="__codelineno-6-12" href="#__codelineno-6-12"></a>                      fec0:0:0:ffff::3
-</span><span id="__span-6-13"><a id="__codelineno-6-13" name="__codelineno-6-13" href="#__codelineno-6-13"></a>
-</span><span id="__span-6-14"><a id="__codelineno-6-14" name="__codelineno-6-14" href="#__codelineno-6-14"></a>InterfaceAlias       : Local Area Connection* 15
-</span><span id="__span-6-15"><a id="__codelineno-6-15" name="__codelineno-6-15" href="#__codelineno-6-15"></a>InterfaceIndex       : 16
-</span><span id="__span-6-16"><a id="__codelineno-6-16" name="__codelineno-6-16" href="#__codelineno-6-16"></a>InterfaceDescription : Microsoft Wi-Fi Direct Virtual Adapter #7
-</span><span id="__span-6-17"><a id="__codelineno-6-17" name="__codelineno-6-17" href="#__codelineno-6-17"></a>NetProfile.Name      : Identifying...
-</span><span id="__span-6-18"><a id="__codelineno-6-18" name="__codelineno-6-18" href="#__codelineno-6-18"></a>IPv4Address          : 192.168.137.1
-</span><span id="__span-6-19"><a id="__codelineno-6-19" name="__codelineno-6-19" href="#__codelineno-6-19"></a>IPv6DefaultGateway   :
-</span><span id="__span-6-20"><a id="__codelineno-6-20" name="__codelineno-6-20" href="#__codelineno-6-20"></a>IPv4DefaultGateway   :
-</span><span id="__span-6-21"><a id="__codelineno-6-21" name="__codelineno-6-21" href="#__codelineno-6-21"></a>DNSServer            : fec0:0:0:ffff::1
-</span><span id="__span-6-22"><a id="__codelineno-6-22" name="__codelineno-6-22" href="#__codelineno-6-22"></a>                      fec0:0:0:ffff::2
-</span><span id="__span-6-23"><a id="__codelineno-6-23" name="__codelineno-6-23" href="#__codelineno-6-23"></a>                      fec0:0:0:ffff::3
-</span><span id="__span-6-24"><a id="__codelineno-6-24" name="__codelineno-6-24" href="#__codelineno-6-24"></a>
-</span><span id="__span-6-25"><a id="__codelineno-6-25" name="__codelineno-6-25" href="#__codelineno-6-25"></a>InterfaceAlias       : Wi-Fi
-</span><span id="__span-6-26"><a id="__codelineno-6-26" name="__codelineno-6-26" href="#__codelineno-6-26"></a>InterfaceIndex       : 22
-</span><span id="__span-6-27"><a id="__codelineno-6-27" name="__codelineno-6-27" href="#__codelineno-6-27"></a>InterfaceDescription : Intel(R) Wi-Fi 6 AX201 160MHz
-</span><span id="__span-6-28"><a id="__codelineno-6-28" name="__codelineno-6-28" href="#__codelineno-6-28"></a>NetProfile.Name      : atlas_6G
-</span><span id="__span-6-29"><a id="__codelineno-6-29" name="__codelineno-6-29" href="#__codelineno-6-29"></a>IPv4Address          : 192.168.50.54
-</span><span id="__span-6-30"><a id="__codelineno-6-30" name="__codelineno-6-30" href="#__codelineno-6-30"></a>IPv6DefaultGateway   :
-</span><span id="__span-6-31"><a id="__codelineno-6-31" name="__codelineno-6-31" href="#__codelineno-6-31"></a>IPv4DefaultGateway   : 192.168.50.1
-</span><span id="__span-6-32"><a id="__codelineno-6-32" name="__codelineno-6-32" href="#__codelineno-6-32"></a>DNSServer            : 8.8.8.8
-</span><span id="__span-6-33"><a id="__codelineno-6-33" name="__codelineno-6-33" href="#__codelineno-6-33"></a>
-</span><span id="__span-6-34"><a id="__codelineno-6-34" name="__codelineno-6-34" href="#__codelineno-6-34"></a>InterfaceAlias       : Wi-Fi 2
-</span><span id="__span-6-35"><a id="__codelineno-6-35" name="__codelineno-6-35" href="#__codelineno-6-35"></a>InterfaceIndex       : 10
-</span><span id="__span-6-36"><a id="__codelineno-6-36" name="__codelineno-6-36" href="#__codelineno-6-36"></a>InterfaceDescription : TP-Link Wireless USB Adapter
-</span><span id="__span-6-37"><a id="__codelineno-6-37" name="__codelineno-6-37" href="#__codelineno-6-37"></a>NetAdapter.Status    : Disconnected
-</span><span id="__span-6-38"><a id="__codelineno-6-38" name="__codelineno-6-38" href="#__codelineno-6-38"></a>
-</span><span id="__span-6-39"><a id="__codelineno-6-39" name="__codelineno-6-39" href="#__codelineno-6-39"></a>InterfaceAlias       : Ethernet
-</span><span id="__span-6-40"><a id="__codelineno-6-40" name="__codelineno-6-40" href="#__codelineno-6-40"></a>InterfaceIndex       : 14
-</span><span id="__span-6-41"><a id="__codelineno-6-41" name="__codelineno-6-41" href="#__codelineno-6-41"></a>InterfaceDescription : Realtek PCIe GbE Family Controller
-</span><span id="__span-6-42"><a id="__codelineno-6-42" name="__codelineno-6-42" href="#__codelineno-6-42"></a>NetAdapter.Status    : Disconnected
-</span><span id="__span-6-43"><a id="__codelineno-6-43" name="__codelineno-6-43" href="#__codelineno-6-43"></a>
-</span><span id="__span-6-44"><a id="__codelineno-6-44" name="__codelineno-6-44" href="#__codelineno-6-44"></a>InterfaceAlias       : Bluetooth Network Connection
-</span><span id="__span-6-45"><a id="__codelineno-6-45" name="__codelineno-6-45" href="#__codelineno-6-45"></a>InterfaceIndex       : 15
-</span><span id="__span-6-46"><a id="__codelineno-6-46" name="__codelineno-6-46" href="#__codelineno-6-46"></a>InterfaceDescription : Bluetooth Device (Personal Area Network)
-</span><span id="__span-6-47"><a id="__codelineno-6-47" name="__codelineno-6-47" href="#__codelineno-6-47"></a>NetAdapter.Status    : Disconnected
+    <div class="language-text highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>PS C:\&gt; Get-NetIPConfiguration
+</span><span id="__span-7-2"><a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>
+</span><span id="__span-7-3"><a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a>InterfaceAlias       : Loopback
+</span><span id="__span-7-4"><a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a>InterfaceIndex       : 21
+</span><span id="__span-7-5"><a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a>InterfaceDescription : Microsoft KM-TEST Loopback Adapter
+</span><span id="__span-7-6"><a id="__codelineno-7-6" name="__codelineno-7-6" href="#__codelineno-7-6"></a>NetProfile.Name      : Unidentified network
+</span><span id="__span-7-7"><a id="__codelineno-7-7" name="__codelineno-7-7" href="#__codelineno-7-7"></a>IPv4Address          : 169.254.176.36
+</span><span id="__span-7-8"><a id="__codelineno-7-8" name="__codelineno-7-8" href="#__codelineno-7-8"></a>IPv6DefaultGateway   :
+</span><span id="__span-7-9"><a id="__codelineno-7-9" name="__codelineno-7-9" href="#__codelineno-7-9"></a>IPv4DefaultGateway   :
+</span><span id="__span-7-10"><a id="__codelineno-7-10" name="__codelineno-7-10" href="#__codelineno-7-10"></a>DNSServer            : fec0:0:0:ffff::1
+</span><span id="__span-7-11"><a id="__codelineno-7-11" name="__codelineno-7-11" href="#__codelineno-7-11"></a>                      fec0:0:0:ffff::2
+</span><span id="__span-7-12"><a id="__codelineno-7-12" name="__codelineno-7-12" href="#__codelineno-7-12"></a>                      fec0:0:0:ffff::3
+</span><span id="__span-7-13"><a id="__codelineno-7-13" name="__codelineno-7-13" href="#__codelineno-7-13"></a>
+</span><span id="__span-7-14"><a id="__codelineno-7-14" name="__codelineno-7-14" href="#__codelineno-7-14"></a>InterfaceAlias       : Local Area Connection* 15
+</span><span id="__span-7-15"><a id="__codelineno-7-15" name="__codelineno-7-15" href="#__codelineno-7-15"></a>InterfaceIndex       : 16
+</span><span id="__span-7-16"><a id="__codelineno-7-16" name="__codelineno-7-16" href="#__codelineno-7-16"></a>InterfaceDescription : Microsoft Wi-Fi Direct Virtual Adapter #7
+</span><span id="__span-7-17"><a id="__codelineno-7-17" name="__codelineno-7-17" href="#__codelineno-7-17"></a>NetProfile.Name      : Identifying...
+</span><span id="__span-7-18"><a id="__codelineno-7-18" name="__codelineno-7-18" href="#__codelineno-7-18"></a>IPv4Address          : 192.168.137.1
+</span><span id="__span-7-19"><a id="__codelineno-7-19" name="__codelineno-7-19" href="#__codelineno-7-19"></a>IPv6DefaultGateway   :
+</span><span id="__span-7-20"><a id="__codelineno-7-20" name="__codelineno-7-20" href="#__codelineno-7-20"></a>IPv4DefaultGateway   :
+</span><span id="__span-7-21"><a id="__codelineno-7-21" name="__codelineno-7-21" href="#__codelineno-7-21"></a>DNSServer            : fec0:0:0:ffff::1
+</span><span id="__span-7-22"><a id="__codelineno-7-22" name="__codelineno-7-22" href="#__codelineno-7-22"></a>                      fec0:0:0:ffff::2
+</span><span id="__span-7-23"><a id="__codelineno-7-23" name="__codelineno-7-23" href="#__codelineno-7-23"></a>                      fec0:0:0:ffff::3
+</span><span id="__span-7-24"><a id="__codelineno-7-24" name="__codelineno-7-24" href="#__codelineno-7-24"></a>
+</span><span id="__span-7-25"><a id="__codelineno-7-25" name="__codelineno-7-25" href="#__codelineno-7-25"></a>InterfaceAlias       : Wi-Fi
+</span><span id="__span-7-26"><a id="__codelineno-7-26" name="__codelineno-7-26" href="#__codelineno-7-26"></a>InterfaceIndex       : 22
+</span><span id="__span-7-27"><a id="__codelineno-7-27" name="__codelineno-7-27" href="#__codelineno-7-27"></a>InterfaceDescription : Intel(R) Wi-Fi 6 AX201 160MHz
+</span><span id="__span-7-28"><a id="__codelineno-7-28" name="__codelineno-7-28" href="#__codelineno-7-28"></a>NetProfile.Name      : atlas_6G
+</span><span id="__span-7-29"><a id="__codelineno-7-29" name="__codelineno-7-29" href="#__codelineno-7-29"></a>IPv4Address          : 192.168.50.54
+</span><span id="__span-7-30"><a id="__codelineno-7-30" name="__codelineno-7-30" href="#__codelineno-7-30"></a>IPv6DefaultGateway   :
+</span><span id="__span-7-31"><a id="__codelineno-7-31" name="__codelineno-7-31" href="#__codelineno-7-31"></a>IPv4DefaultGateway   : 192.168.50.1
+</span><span id="__span-7-32"><a id="__codelineno-7-32" name="__codelineno-7-32" href="#__codelineno-7-32"></a>DNSServer            : 8.8.8.8
+</span><span id="__span-7-33"><a id="__codelineno-7-33" name="__codelineno-7-33" href="#__codelineno-7-33"></a>
+</span><span id="__span-7-34"><a id="__codelineno-7-34" name="__codelineno-7-34" href="#__codelineno-7-34"></a>InterfaceAlias       : Wi-Fi 2
+</span><span id="__span-7-35"><a id="__codelineno-7-35" name="__codelineno-7-35" href="#__codelineno-7-35"></a>InterfaceIndex       : 10
+</span><span id="__span-7-36"><a id="__codelineno-7-36" name="__codelineno-7-36" href="#__codelineno-7-36"></a>InterfaceDescription : TP-Link Wireless USB Adapter
+</span><span id="__span-7-37"><a id="__codelineno-7-37" name="__codelineno-7-37" href="#__codelineno-7-37"></a>NetAdapter.Status    : Disconnected
+</span><span id="__span-7-38"><a id="__codelineno-7-38" name="__codelineno-7-38" href="#__codelineno-7-38"></a>
+</span><span id="__span-7-39"><a id="__codelineno-7-39" name="__codelineno-7-39" href="#__codelineno-7-39"></a>InterfaceAlias       : Ethernet
+</span><span id="__span-7-40"><a id="__codelineno-7-40" name="__codelineno-7-40" href="#__codelineno-7-40"></a>InterfaceIndex       : 14
+</span><span id="__span-7-41"><a id="__codelineno-7-41" name="__codelineno-7-41" href="#__codelineno-7-41"></a>InterfaceDescription : Realtek PCIe GbE Family Controller
+</span><span id="__span-7-42"><a id="__codelineno-7-42" name="__codelineno-7-42" href="#__codelineno-7-42"></a>NetAdapter.Status    : Disconnected
+</span><span id="__span-7-43"><a id="__codelineno-7-43" name="__codelineno-7-43" href="#__codelineno-7-43"></a>
+</span><span id="__span-7-44"><a id="__codelineno-7-44" name="__codelineno-7-44" href="#__codelineno-7-44"></a>InterfaceAlias       : Bluetooth Network Connection
+</span><span id="__span-7-45"><a id="__codelineno-7-45" name="__codelineno-7-45" href="#__codelineno-7-45"></a>InterfaceIndex       : 15
+</span><span id="__span-7-46"><a id="__codelineno-7-46" name="__codelineno-7-46" href="#__codelineno-7-46"></a>InterfaceDescription : Bluetooth Device (Personal Area Network)
+</span><span id="__span-7-47"><a id="__codelineno-7-47" name="__codelineno-7-47" href="#__codelineno-7-47"></a>NetAdapter.Status    : Disconnected
 </span></code></pre></div></p>
 </li>
 <li>
 <p>To show routing table (default gateway + network routes).
-    <div class="language-text highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>PS C:\&gt; Get-NetRoute
-</span><span id="__span-7-2"><a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>
-</span><span id="__span-7-3"><a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a>ifIndex DestinationPrefix                              NextHop                                  RouteMetric ifMetric PolicyStore
-</span><span id="__span-7-4"><a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a>------- -----------------                              -------                                  ----------- -------- -----------
-</span><span id="__span-7-5"><a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a>16      255.255.255.255/32                             0.0.0.0                                          256 25       ActiveStore
-</span><span id="__span-7-6"><a id="__codelineno-7-6" name="__codelineno-7-6" href="#__codelineno-7-6"></a>16      224.0.0.0/4                                    0.0.0.0                                          256 25       ActiveStore
-</span><span id="__span-7-7"><a id="__codelineno-7-7" name="__codelineno-7-7" href="#__codelineno-7-7"></a>22      192.168.50.255/32                              0.0.0.0                                          256 30       ActiveStore
-</span><span id="__span-7-8"><a id="__codelineno-7-8" name="__codelineno-7-8" href="#__codelineno-7-8"></a>22      192.168.50.54/32                               0.0.0.0                                          256 30       ActiveStore
-</span><span id="__span-7-9"><a id="__codelineno-7-9" name="__codelineno-7-9" href="#__codelineno-7-9"></a>22      192.168.50.0/24                                0.0.0.0                                          256 30       ActiveStore
-</span><span id="__span-7-10"><a id="__codelineno-7-10" name="__codelineno-7-10" href="#__codelineno-7-10"></a>10      192.168.0.255/32                               0.0.0.0                                          256 55       ActiveStore
-</span><span id="__span-7-11"><a id="__codelineno-7-11" name="__codelineno-7-11" href="#__codelineno-7-11"></a>10      192.168.0.2/32                                 0.0.0.0                                          256 55       ActiveStore
-</span><span id="__span-7-12"><a id="__codelineno-7-12" name="__codelineno-7-12" href="#__codelineno-7-12"></a>10      192.168.0.0/24                                 0.0.0.0                                          256 55       ActiveStore
-</span><span id="__span-7-13"><a id="__codelineno-7-13" name="__codelineno-7-13" href="#__codelineno-7-13"></a>21      169.254.255.255/32                             0.0.0.0                                          256 25       ActiveStore
-</span><span id="__span-7-14"><a id="__codelineno-7-14" name="__codelineno-7-14" href="#__codelineno-7-14"></a>21      169.254.176.36/32                              0.0.0.0                                          256 25       ActiveStore
-</span><span id="__span-7-15"><a id="__codelineno-7-15" name="__codelineno-7-15" href="#__codelineno-7-15"></a>21      169.254.0.0/16                                 0.0.0.0                                          256 25       ActiveStore
-</span><span id="__span-7-16"><a id="__codelineno-7-16" name="__codelineno-7-16" href="#__codelineno-7-16"></a>1       127.255.255.255/32                             0.0.0.0                                          256 75       ActiveStore
-</span><span id="__span-7-17"><a id="__codelineno-7-17" name="__codelineno-7-17" href="#__codelineno-7-17"></a>1       127.0.0.1/32                                   0.0.0.0                                          256 75       ActiveStore
-</span><span id="__span-7-18"><a id="__codelineno-7-18" name="__codelineno-7-18" href="#__codelineno-7-18"></a>1       127.0.0.0/8                                    0.0.0.0                                          256 75       ActiveStore
-</span><span id="__span-7-19"><a id="__codelineno-7-19" name="__codelineno-7-19" href="#__codelineno-7-19"></a>10      0.0.0.0/0                                      192.168.0.1                                        0 55       ActiveStore
-</span><span id="__span-7-20"><a id="__codelineno-7-20" name="__codelineno-7-20" href="#__codelineno-7-20"></a>22      0.0.0.0/0                                      192.168.50.1                                       0 30       ActiveStore
+    <div class="language-text highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a>PS C:\&gt; Get-NetRoute
+</span><span id="__span-8-2"><a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a>
+</span><span id="__span-8-3"><a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a>ifIndex DestinationPrefix                              NextHop                                  RouteMetric ifMetric PolicyStore
+</span><span id="__span-8-4"><a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a>------- -----------------                              -------                                  ----------- -------- -----------
+</span><span id="__span-8-5"><a id="__codelineno-8-5" name="__codelineno-8-5" href="#__codelineno-8-5"></a>16      255.255.255.255/32                             0.0.0.0                                          256 25       ActiveStore
+</span><span id="__span-8-6"><a id="__codelineno-8-6" name="__codelineno-8-6" href="#__codelineno-8-6"></a>16      224.0.0.0/4                                    0.0.0.0                                          256 25       ActiveStore
+</span><span id="__span-8-7"><a id="__codelineno-8-7" name="__codelineno-8-7" href="#__codelineno-8-7"></a>22      192.168.50.255/32                              0.0.0.0                                          256 30       ActiveStore
+</span><span id="__span-8-8"><a id="__codelineno-8-8" name="__codelineno-8-8" href="#__codelineno-8-8"></a>22      192.168.50.54/32                               0.0.0.0                                          256 30       ActiveStore
+</span><span id="__span-8-9"><a id="__codelineno-8-9" name="__codelineno-8-9" href="#__codelineno-8-9"></a>22      192.168.50.0/24                                0.0.0.0                                          256 30       ActiveStore
+</span><span id="__span-8-10"><a id="__codelineno-8-10" name="__codelineno-8-10" href="#__codelineno-8-10"></a>10      192.168.0.255/32                               0.0.0.0                                          256 55       ActiveStore
+</span><span id="__span-8-11"><a id="__codelineno-8-11" name="__codelineno-8-11" href="#__codelineno-8-11"></a>10      192.168.0.2/32                                 0.0.0.0                                          256 55       ActiveStore
+</span><span id="__span-8-12"><a id="__codelineno-8-12" name="__codelineno-8-12" href="#__codelineno-8-12"></a>10      192.168.0.0/24                                 0.0.0.0                                          256 55       ActiveStore
+</span><span id="__span-8-13"><a id="__codelineno-8-13" name="__codelineno-8-13" href="#__codelineno-8-13"></a>21      169.254.255.255/32                             0.0.0.0                                          256 25       ActiveStore
+</span><span id="__span-8-14"><a id="__codelineno-8-14" name="__codelineno-8-14" href="#__codelineno-8-14"></a>21      169.254.176.36/32                              0.0.0.0                                          256 25       ActiveStore
+</span><span id="__span-8-15"><a id="__codelineno-8-15" name="__codelineno-8-15" href="#__codelineno-8-15"></a>21      169.254.0.0/16                                 0.0.0.0                                          256 25       ActiveStore
+</span><span id="__span-8-16"><a id="__codelineno-8-16" name="__codelineno-8-16" href="#__codelineno-8-16"></a>1       127.255.255.255/32                             0.0.0.0                                          256 75       ActiveStore
+</span><span id="__span-8-17"><a id="__codelineno-8-17" name="__codelineno-8-17" href="#__codelineno-8-17"></a>1       127.0.0.1/32                                   0.0.0.0                                          256 75       ActiveStore
+</span><span id="__span-8-18"><a id="__codelineno-8-18" name="__codelineno-8-18" href="#__codelineno-8-18"></a>1       127.0.0.0/8                                    0.0.0.0                                          256 75       ActiveStore
+</span><span id="__span-8-19"><a id="__codelineno-8-19" name="__codelineno-8-19" href="#__codelineno-8-19"></a>10      0.0.0.0/0                                      192.168.0.1                                        0 55       ActiveStore
+</span><span id="__span-8-20"><a id="__codelineno-8-20" name="__codelineno-8-20" href="#__codelineno-8-20"></a>22      0.0.0.0/0                                      192.168.50.1                                       0 30       ActiveStore
 </span></code></pre></div></p>
 </li>
 <li>
 <p>To generate a comprehensive wifi report file in HTML.
-    <div class="language-text highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a>PS C:\&gt; netsh wlan show wlanreport
+    <div class="language-text highlight"><pre><span></span><code><span id="__span-9-1"><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a>PS C:\&gt; netsh wlan show wlanreport
 </span></code></pre></div>
     &gt; NOTE: This command requires Administrator privellages</p>
 </li>
 <li>
 <p>To check which address family the TP-Link adapter actually obtained. If there is no <code>IPv4</code> row at all (only <code>IPv6</code>), the adapter has come up IPv6-only against the Polaris (see C1c) and needs to be reconnected/reconfigured for IPv4.
-    <div class="language-text highlight"><pre><span></span><code><span id="__span-9-1"><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a>PS C:\&gt; Get-NetIPAddress -InterfaceAlias "Wi-Fi 2" | Format-Table AddressFamily, IPAddress, PrefixOrigin, SuffixOrigin
-</span><span id="__span-9-2"><a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a>
-</span><span id="__span-9-3"><a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a>AddressFamily IPAddress      PrefixOrigin SuffixOrigin
-</span><span id="__span-9-4"><a id="__codelineno-9-4" name="__codelineno-9-4" href="#__codelineno-9-4"></a>------------- ---------      ------------ ------------
-</span><span id="__span-9-5"><a id="__codelineno-9-5" name="__codelineno-9-5" href="#__codelineno-9-5"></a>IPv4          192.168.0.100  Dhcp         Dhcp
+    <div class="language-text highlight"><pre><span></span><code><span id="__span-10-1"><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a>PS C:\&gt; Get-NetIPAddress -InterfaceAlias "Wi-Fi 2" | Format-Table AddressFamily, IPAddress, PrefixOrigin, SuffixOrigin
+</span><span id="__span-10-2"><a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a>
+</span><span id="__span-10-3"><a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a>AddressFamily IPAddress      PrefixOrigin SuffixOrigin
+</span><span id="__span-10-4"><a id="__codelineno-10-4" name="__codelineno-10-4" href="#__codelineno-10-4"></a>------------- ---------      ------------ ------------
+</span><span id="__span-10-5"><a id="__codelineno-10-5" name="__codelineno-10-5" href="#__codelineno-10-5"></a>IPv4          192.168.0.100  Dhcp         Dhcp
 </span></code></pre></div></p>
 </li>
 <li>
 <p>To check the DHCP lease detail for the TP-Link adapter. Confirm <code>DHCP Enabled: Yes</code>, <code>DHCP Server: 192.168.0.1</code>, and that the <code>IPv4 Address</code> is <code>192.168.0.x</code> and not a <code>169.254.x.x</code> APIPA address (which means DHCP failed and Windows self-assigned an address).
-    <div class="language-text highlight"><pre><span></span><code><span id="__span-10-1"><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a>PS C:\&gt; ipconfig /all
+    <div class="language-text highlight"><pre><span></span><code><span id="__span-11-1"><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a>PS C:\&gt; ipconfig /all
 </span></code></pre></div></p>
 </li>
 <li>
 <p>To force a DHCP release/renew on the TP-Link adapter and watch it fail live, which is useful if the connection is currently stuck. An error such as "unable to contact your DHCP server" confirms the Polaris's own DHCP server is refusing the request (see C3-2).
-    <div class="language-text highlight"><pre><span></span><code><span id="__span-11-1"><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a>PS C:\&gt; ipconfig /release "Wi-Fi 2"
-</span><span id="__span-11-2"><a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a>PS C:\&gt; ipconfig /renew "Wi-Fi 2"
+    <div class="language-text highlight"><pre><span></span><code><span id="__span-12-1"><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a>PS C:\&gt; ipconfig /release "Wi-Fi 2"
+</span><span id="__span-12-2"><a id="__codelineno-12-2" name="__codelineno-12-2" href="#__codelineno-12-2"></a>PS C:\&gt; ipconfig /renew "Wi-Fi 2"
 </span></code></pre></div></p>
 </li>
 <li>
 <p>To pull the DHCP client's own event log entries and look for a <code>DHCPNACK</code> (lease rejected by the Polaris, see C3-2). Cross-reference the <code>TimeCreated</code> timestamps against the Driver log's <code>[WinError 1236]</code> entries to confirm they line up.
-    <div class="language-text highlight"><pre><span></span><code><span id="__span-12-1"><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a>PS C:\&gt; Get-WinEvent -FilterHashtable @{LogName='System'; ProviderName='Microsoft-Windows-Dhcp-Client'} -MaxEvents 30 |
-</span><span id="__span-12-2"><a id="__codelineno-12-2" name="__codelineno-12-2" href="#__codelineno-12-2"></a>    Select-Object TimeCreated, Id, Message | Format-List
+    <div class="language-text highlight"><pre><span></span><code><span id="__span-13-1"><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a>PS C:\&gt; Get-WinEvent -FilterHashtable @{LogName='System'; ProviderName='Microsoft-Windows-Dhcp-Client'} -MaxEvents 30 |
+</span><span id="__span-13-2"><a id="__codelineno-13-2" name="__codelineno-13-2" href="#__codelineno-13-2"></a>    Select-Object TimeCreated, Id, Message | Format-List
 </span></code></pre></div></p>
 </li>
 <li>
 <p>To check whether Windows power management is allowed to turn off the TP-Link adapter (see C3-3). If <code>AllowComputerToTurnOffDevice</code> is not <code>Disabled</code>, this can silently drop the connection independently of any DHCP issue.
-    <div class="language-text highlight"><pre><span></span><code><span id="__span-13-1"><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a>PS C:\&gt; Get-NetAdapterPowerManagement -Name "Wi-Fi 2"
+    <div class="language-text highlight"><pre><span></span><code><span id="__span-14-1"><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a>PS C:\&gt; Get-NetAdapterPowerManagement -Name "Wi-Fi 2"
 </span></code></pre></div></p>
 </li>
 </ol>
@@ -2972,7 +3023,7 @@
 <p><strong>What are <code>ap.local</code> and mDNS?</strong></p>
 <p>Alpaca Driver <strong>v2.2 and later</strong> include an mDNS (Multicast DNS) server. mDNS allows devices on the same local network to discover the Alpaca Driver and Alpaca Pilot Web Server without requiring a central Domain Name Server (DNS).</p>
 <p>The Alpaca Pilot web interface is advertised on the local network using mDNS with the default hostname:</p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-14-1"><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a>http://ap.local
+<div class="language-text highlight"><pre><span></span><code><span id="__span-15-1"><a id="__codelineno-15-1" name="__codelineno-15-1" href="#__codelineno-15-1"></a>http://ap.local
 </span></code></pre></div>
 <p>You can change the hostname advertised by mDNS from Alpaca Pilot's <strong>Connect</strong> page using the <strong>Network Services</strong> dialog.</p>
 <p>The <code>ap.local</code> address should work when the device running your browser and the device running the driver are connected to the same local network. It will not normally work across different networks or routed subnets.</p>
@@ -2984,19 +3035,19 @@
 <li>
 <p><strong>Use mDNS</strong></p>
 <p>On networks where mDNS is supported by both the network and the client device, use:</p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-15-1"><a id="__codelineno-15-1" name="__codelineno-15-1" href="#__codelineno-15-1"></a>http://ap.local
+<div class="language-text highlight"><pre><span></span><code><span id="__span-16-1"><a id="__codelineno-16-1" name="__codelineno-16-1" href="#__codelineno-16-1"></a>http://ap.local
 </span></code></pre></div>
 </li>
 <li>
 <p><strong>Use the driver's hostname</strong></p>
 <p>If the hostname can be resolved by the device running the browser, replace <code>&lt;hostname&gt;</code> with the driver's hostname and use:</p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-16-1"><a id="__codelineno-16-1" name="__codelineno-16-1" href="#__codelineno-16-1"></a>http://&lt;hostname&gt;
+<div class="language-text highlight"><pre><span></span><code><span id="__span-17-1"><a id="__codelineno-17-1" name="__codelineno-17-1" href="#__codelineno-17-1"></a>http://&lt;hostname&gt;
 </span></code></pre></div>
 </li>
 <li>
 <p><strong>Use the driver's IP address</strong></p>
 <p>If you know the IPv4 address allocated to the driver, replace <code>&lt;ipaddress&gt;</code> with the driver's IPv4 address and use:</p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-17-1"><a id="__codelineno-17-1" name="__codelineno-17-1" href="#__codelineno-17-1"></a>http://&lt;ipaddress&gt;
+<div class="language-text highlight"><pre><span></span><code><span id="__span-18-1"><a id="__codelineno-18-1" name="__codelineno-18-1" href="#__codelineno-18-1"></a>http://&lt;ipaddress&gt;
 </span></code></pre></div>
 </li>
 </ol>
@@ -3006,11 +3057,11 @@
 <li>
 <p><strong>Use the driver's log file</strong></p>
 <p>The IP address is recorded in:</p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-18-1"><a id="__codelineno-18-1" name="__codelineno-18-1" href="#__codelineno-18-1"></a>alpaca-benro-polaris/logs/alpaca.log
+<div class="language-text highlight"><pre><span></span><code><span id="__span-19-1"><a id="__codelineno-19-1" name="__codelineno-19-1" href="#__codelineno-19-1"></a>alpaca-benro-polaris/logs/alpaca.log
 </span></code></pre></div>
 <p>Look for the <code>==STARTUP==</code> message containing the mDNS hostname. The address following the <code>-&gt;</code> characters is the IP address of the driver.</p>
 <p>In this example, the driver's IP address is <code>192.168.50.73</code></p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-19-1"><a id="__codelineno-19-1" name="__codelineno-19-1" href="#__codelineno-19-1"></a>2026-09-24T18:47:05.665 INFO ==STARTUP== Serving mDNS hostname [http://ap.local](http://ap.local) -&gt; 192.168.50.73:80
+<div class="language-text highlight"><pre><span></span><code><span id="__span-20-1"><a id="__codelineno-20-1" name="__codelineno-20-1" href="#__codelineno-20-1"></a>2026-09-24T18:47:05.665 INFO ==STARTUP== Serving mDNS hostname [http://ap.local](http://ap.local) -&gt; 192.168.50.73:80
 </span></code></pre></div>
 </li>
 <li>
@@ -3021,21 +3072,21 @@
 <li>
 <p><strong>Use Windows</strong></p>
 <p>If the driver is running on Windows, open <strong>Command Prompt</strong> and run:</p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-20-1"><a id="__codelineno-20-1" name="__codelineno-20-1" href="#__codelineno-20-1"></a>ipconfig
+<div class="language-text highlight"><pre><span></span><code><span id="__span-21-1"><a id="__codelineno-21-1" name="__codelineno-21-1" href="#__codelineno-21-1"></a>ipconfig
 </span></code></pre></div>
 <p>Find the network adapter that is currently connected to your local network and look for its <strong>IPv4 Address</strong>.</p>
 <p>You can also use the following command to display the computer's hostname:</p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-21-1"><a id="__codelineno-21-1" name="__codelineno-21-1" href="#__codelineno-21-1"></a>hostname
+<div class="language-text highlight"><pre><span></span><code><span id="__span-22-1"><a id="__codelineno-22-1" name="__codelineno-22-1" href="#__codelineno-22-1"></a>hostname
 </span></code></pre></div>
 </li>
 <li>
 <p><strong>Use Raspberry Pi</strong></p>
 <p>If the driver is running on a Raspberry Pi, open a terminal and run:</p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-22-1"><a id="__codelineno-22-1" name="__codelineno-22-1" href="#__codelineno-22-1"></a>hostname -I
+<div class="language-text highlight"><pre><span></span><code><span id="__span-23-1"><a id="__codelineno-23-1" name="__codelineno-23-1" href="#__codelineno-23-1"></a>hostname -I
 </span></code></pre></div>
 <p>This displays the IP addresses currently assigned to the Raspberry Pi.</p>
 <p>You can also use the following to display the Raspberry Pi's hostname:</p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-23-1"><a id="__codelineno-23-1" name="__codelineno-23-1" href="#__codelineno-23-1"></a>hostname
+<div class="language-text highlight"><pre><span></span><code><span id="__span-24-1"><a id="__codelineno-24-1" name="__codelineno-24-1" href="#__codelineno-24-1"></a>hostname
 </span></code></pre></div>
 </li>
 </ol>
@@ -3068,9 +3119,9 @@
 <p><strong>How can I test mDNS?</strong></p>
 <p>If <code>ap.local</code> does not work, you can test whether the device running the browser can resolve the hostname.</p>
 <p>On Windows, open <strong>Command Prompt</strong>. On Linux or macOS, open <strong>Terminal</strong>, and run:</p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-24-1"><a id="__codelineno-24-1" name="__codelineno-24-1" href="#__codelineno-24-1"></a>ping ap.local
-</span><span id="__span-24-2"><a id="__codelineno-24-2" name="__codelineno-24-2" href="#__codelineno-24-2"></a>
-</span><span id="__span-24-3"><a id="__codelineno-24-3" name="__codelineno-24-3" href="#__codelineno-24-3"></a>nslookup ap.local
+<div class="language-text highlight"><pre><span></span><code><span id="__span-25-1"><a id="__codelineno-25-1" name="__codelineno-25-1" href="#__codelineno-25-1"></a>ping ap.local
+</span><span id="__span-25-2"><a id="__codelineno-25-2" name="__codelineno-25-2" href="#__codelineno-25-2"></a>
+</span><span id="__span-25-3"><a id="__codelineno-25-3" name="__codelineno-25-3" href="#__codelineno-25-3"></a>nslookup ap.local
 </span></code></pre></div>
 <p>If these commands cannot resolve <code>ap.local</code>, mDNS may be unavailable or blocked on your network, or the client device may not support mDNS resolution in its current configuration.</p>
 <p>Note that a successful <code>ping</code> is not required for Alpaca Pilot to work. Some devices or network configurations may block ICMP traffic while still allowing access to the web server. The important test is whether <code>ap.local</code> can be resolved to the driver's IP address.</p>
