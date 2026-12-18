@@ -1,5 +1,5 @@
 # NINA Troubleshooting
-Problems using NINA with the Alpaca Driver, including remote access to a MiniPC running NINA, choosing the mount, autofocus, plate solving and connecting cameras.
+Problems using NINA with the Alpaca Driver, including remote access to a MiniPC running NINA, choosing the mount, autofocus, plate solving, connecting cameras and high CPU load.
 
 See [Troubleshooting](./help-troubleshooting.md) for the other guides, and the [FAQ](./help-faq.md) for common questions.
 
@@ -95,3 +95,34 @@ The Nina Sky Atlas has a feature to allow you to get target coordinates from you
 You need to configure Stellarium, adding the Remote Control Plug-in, enabling it to run at startup. Restarting Stellarium allows you to configure the plug-in to automatically enable the server on startup. 
 
 The Remote Control Plug-in defaults to port 8090. This port can conflict with other software you may have on your computer eg Wonderware RecoverIt. If you cannot get Nina to retreive the coordinates from Stellarium try setting the port number to 8091 in both Stellarium and Nina. This may fix the integration between Nina and Stellarium.
+
+## N10 - High CPU Load
+NINA does a burst of work after every exposure: it converts, saves and stretches the image, then finds and measures its stars. On a MiniPC this can take enough of the CPU to delay the Alpaca Driver, which then logs lag warnings that name `NINA.exe` (see [C3-1 CPU Blocking](./help-network.md#c3-1-cpu-blocking)). These settings make each image lighter to process.
+
+**Use Hocus Focus only for autofocus**
+
+Hocus Focus's star detection is thorough, but as the **Star Detector** it also runs on every light frame. Using it only for autofocus has reduced the load in practice. In **Options > Imaging > Image Options**, set:
+
+* **Auto Focus** to **Hocus Focus**
+* **Star Detector** to NINA's own detector
+* **Star Annotator** to NINA's own annotator
+
+Autofocus then measures stars with NINA's detector too, so do a test autofocus run before your session. Some Hocus Focus features, such as the Aberration Inspector, need it as the **Star Detector**, and its documentation says the same of its autofocus. If the test run fails, set **Star Detector** back to **Hocus Focus**.
+
+**Turn off heavy image options**
+
+| Setting | Where in Options | Suggestion |
+| ------- | ---------------- | ---------- |
+| **Debayered HFR** | Imaging > Image Options | Off, unless star detection fails during autofocus. NINA's manual warns against it on slower computers |
+| **Unlinked Stretch** | Imaging > Image Options | Off. It only balances the colours of the displayed image, and also turns on debayering. NINA's manual warns against it on slower computers |
+| **Debayer Image** | Imaging > Image Options | Off, if you don't need a colour preview. Your saved images don't change |
+| **Compression** | Imaging > file settings | None, if you have the disk space. Compressed images take longer to save |
+| **Raw Converter** (DSLR only) | Equipment > Camera | Try **FreeImage**, which can be slightly faster than **DCRaw** on slower computers. It can change the pixel values, so don't switch partway through a project, and take new darks and flats to match |
+
+**Turning off star detection on the Imaging tab doesn't help a sequence.** The button above the image only affects exposures you take from the Imaging tab. In a sequence, NINA always stretches each light frame and detects its stars, so the settings above matter more.
+
+**Connect the camera by USB 3**
+
+If your camera supports USB 3, use a USB 3 port and cable, and a USB 3 hub if you use one. USB 2 can take several times longer to download each image, which delays the next exposure. This mainly saves time: NINA still does the same processing on each image, so don't expect it to fix lag warnings by itself. Keep USB 3 cables away from the Wi-Fi adapter and GPS receiver, as they can cause interference (see [C3-5 Signal or Interference](./help-network.md#c3-5-signal-or-interference)).
+
+To see whether a change helped, compare the number of lag warnings in the driver's log before and after it.
