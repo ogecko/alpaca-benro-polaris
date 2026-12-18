@@ -91,28 +91,53 @@ Below are common causes and troubleshooting guidance.
 ---
 
 ### C3-1 CPU Blocking
-
-If the Mini-PC CPU is heavily loaded, the Alpaca Driver may not process incoming messages in time.
+The driver's control loop needs a small amount of CPU time, several times a second. If the computer is too busy, the loop runs late: the motors keep their last speed, guiding sees a sudden jump, and a long enough stall can drop the connection to the Polaris.
 
 **Check:**
 
-* Open **Task Manager → Performance**
-* Confirm CPU usage is stable and not near 100%
-* Watch for spikes during imaging operations
+Look in the driver's log, `alpaca-benro-polaris/logs/alpaca.log`, for these warnings:
+
+```
+->> Heartbeat lag detected:   pulse 0.954s (expected 0.100s) CPU: 76.9% ...
+->> Event loop lag detected:  slept 0.888s (expected 0.500s) CPU: 66.1% ...
+->> Polaris position update:    lag 0.775s (expected 0.200s) CPU: 100.0% ...
+->> HIGH CPU LOAD breakdown:  NINA.exe 20.8%, MsMpEng.exe 8.0%, python.exe 7.2%, ...
+```
+
+* **An occasional lag under a 1/2 second** is usually harmless.
+* **Frequent lags, or lags of several seconds,** need fixing.
+* **`Polaris position update` lags on their own,** without the other warnings, point to the Wi-Fi connection instead. See the other C3 causes below.
+
+The `CPU` figure is a brief sample and can read low, so check several warnings. The `HIGH CPU LOAD breakdown` line names the busiest programs.
 
 **Common causes:**
 
-* ASCOM drivers blocking the message loop
-* Antivirus scanning during capture
-* Windows Update running in background
-* Slow storage (SD cards / eMMC systems under load)
+| Program in the log | What it is | What to do |
+| ------------------ | ---------- | ---------- |
+| `MsMpEng.exe` | Microsoft Defender virus scan | Exclude the driver and image folders (step 1) |
+| `stellarium.exe` | Stellarium Desktop | Run it on another device (step 2) |
+| `msedge.exe`, `chrome.exe`, `msedgewebview2.exe` | Web browsers, and apps that use Edge to display their pages | Open Alpaca Pilot on another device (step 3) |
+| `OneDrive.exe`, `SearchIndexer.exe`, `MoUsoCoreWorker.exe` | File syncing, search indexing and Windows Update | Pause them while imaging (step 4) |
+| `NINA.exe` | NINA processing images | Reduce its other work (step 5) |
+| `python.exe` | Usually the Alpaca Driver | Turn off extra logging (step 6) |
 
 **Recommendations:**
 
-* Where possible, connect to cameras natively rather than through ASCOM
-* Disable unnecessary startup programs
-* Exclude Alpaca directory from antivirus real-time scanning
-* Ensure at least 40% CPU headroom during imaging
+Start with the programs named in your log, then work through the rest:
+
+1. **Stop virus scans during imaging.** Exclude the Alpaca Driver and NINA image folders from Microsoft Defender, and move its scheduled scan and Windows maintenance to the daytime. [Defender Scans](./install-minipc.md#defender-scans) in the MiniPC setup has the steps. You don't need to turn Defender off.
+2. **Run Stellarium on another device.** Stellarium redraws the sky continuously, which is heavy work for a MiniPC. Run [Stellarium PLUS](./use-stellarium.md#stellarium-mobile-plus) on a phone or tablet, or [Stellarium Desktop](./use-stellarium.md#stellarium-desktop) on a laptop, and connect it to the driver over the network. If it must run on the driver's computer, limit its frame rate (see [S4 - Desktop Freezes](./help-stellarium.md#s4---desktop-freezes)).
+3. **Open Alpaca Pilot on another device.** Use the browser on your phone, tablet or laptop, not one on the driver's computer. If it won't open, see [C7 - Can't Reach ap.local](#c7---cant-reach-aplocal).
+4. **Stop background work.** Pause Windows Update and OneDrive before you start, disable startup programs you don't need, and close everything that isn't part of your imaging session.
+5. **Lighten the imaging work.** Connect cameras natively rather than through ASCOM where you can, and save images to a fast drive rather than an SD card. Leave stacking and other image processing until after the session.
+6. **Turn off extra driver logging.** In Alpaca Pilot's log settings, turn off **Log Kinematics Position** and the **Polling** options (all off by default), unless you are investigating a problem.
+
+Aim for at least 40% of the CPU free while imaging. You can check this in **Task Manager > Performance**.
+
+**If the lag continues:**
+
+* **The CPU isn't busy:** turn on **Log Heartbeat Stack Traces** in Alpaca Pilot's log settings. Each heartbeat lag then logs a stack trace showing what the driver was doing. Include that part of the log if you report the problem. Turn the setting off again afterwards.
+* **The CPU is still near 100%:** the computer may be too slow to do everything at once. Move some of the work to a second computer, or use a faster one (see [Choosing a MiniPC](./install-minipc.md#choosing-a-minipc)).
 
 ---
 
