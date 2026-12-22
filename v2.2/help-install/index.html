@@ -1894,6 +1894,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#a10---alpaca-driver-log-window-closes" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        A10 - Alpaca Driver Log Window Closes
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -2185,6 +2196,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#a10---alpaca-driver-log-window-closes" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        A10 - Alpaca Driver Log Window Closes
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -2275,7 +2297,7 @@
 
 
 <h1 id="installation-troubleshooting">Installation Troubleshooting<a class="headerlink" href="#installation-troubleshooting" title="Permanent link">&para;</a></h1>
-<p>Problems installing, starting or updating the Alpaca Driver, including setup.bat, uv and Python packages, Windows security warnings, opening Alpaca Pilot and starting the driver at boot.</p>
+<p>Problems installing, starting or updating the Alpaca Driver, including setup.bat, uv and Python packages, Windows security warnings, opening Alpaca Pilot, starting the driver at boot and its log window.</p>
 <p>See <a href=".././help-troubleshooting/">Troubleshooting</a> for the other guides, and the <a href=".././help-faq/">FAQ</a> for common questions.</p>
 <h2 id="a1---git-or-uv-wont-install">A1 - Git or uv Won't Install<a class="headerlink" href="#a1---git-or-uv-wont-install" title="Permanent link">&para;</a></h2>
 <p><code>setup.bat</code> installs <a href="https://git-scm.com">Git</a> with <code>winget</code> (built into Windows 11), and falls back to downloading the official Git installer, so it needs an internet connection. If it stops with <code>Git could not be installed</code> or <code>uv could not be installed</code>, install the missing tool yourself and run <code>setup.bat</code> again:</p>
@@ -2403,6 +2425,16 @@ then Git could not connect to GitHub, even though <code>setup.bat</code> tried t
     <div class="language-text highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a>git config --global http.proxy http://user:password@proxyhost:port
 </span></code></pre></div></li>
 </ul>
+<h2 id="a10---alpaca-driver-log-window-closes">A10 - Alpaca Driver Log Window Closes<a class="headerlink" href="#a10---alpaca-driver-log-window-closes" title="Permanent link">&para;</a></h2>
+<p><strong>Symptom:</strong> the driver's log window disappears a few minutes after you start the driver, and the driver can't connect to the Polaris Wi-Fi. You may also see an error saying <code>netsh.exe</code> was <em>unable to start correctly (0xc0000142)</em>.</p>
+<p><strong>Cause:</strong> Windows Terminal is the program that shows the log window. Around 19 December 2026, the Microsoft Store automatically updated it from version 1.25.3131 to 1.25.3521, and the new version crashes on some older MiniPCs. Their processors, such as the Intel Celeron N5105, can't run the new version. Newer processors such as the Intel N100 aren't affected. To see which processor your PC has, open <strong>Task Manager</strong> and select <strong>Performance</strong>.</p>
+<p><strong>Fix:</strong> switch back to Windows' original terminal.</p>
+<ol>
+<li>Open <strong>Settings</strong> and go to <strong>System &gt; Advanced</strong>. On older versions of Windows 11, this page is called <strong>System &gt; For developers</strong>.</li>
+<li>Find the <strong>Terminal</strong> setting "Choose the default terminal app to host command-line apps" and set it to <strong>Windows Console Host</strong>.</li>
+<li>Close the driver and start it again from its desktop shortcut.</li>
+</ol>
+<p>The log window should now stay open, and the driver should connect to the Polaris Wi-Fi again.</p>
 
 
 
