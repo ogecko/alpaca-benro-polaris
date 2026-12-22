@@ -1,5 +1,5 @@
 # Installation Troubleshooting
-Problems installing, starting or updating the Alpaca Driver, including setup.bat, uv and Python packages, Windows security warnings, opening Alpaca Pilot and starting the driver at boot.
+Problems installing, starting or updating the Alpaca Driver, including setup.bat, uv and Python packages, Windows security warnings, opening Alpaca Pilot, starting the driver at boot and its log window.
 
 See [Troubleshooting](./help-troubleshooting.md) for the other guides, and the [FAQ](./help-faq.md) for common questions.
 
@@ -142,3 +142,16 @@ then Git could not connect to GitHub, even though `setup.bat` tried twice. The c
     ```
     git config --global http.proxy http://user:password@proxyhost:port
     ```
+
+## A10 - Alpaca Driver Log Window Closes
+**Symptom:** the driver's log window disappears a few minutes after you start the driver, and the driver can't connect to the Polaris Wi-Fi. You may also see an error saying `netsh.exe` was *unable to start correctly (0xc0000142)*.
+
+**Cause:** Windows Terminal is the program that shows the log window. Around 19 December 2026, the Microsoft Store automatically updated it from version 1.25.3131 to 1.25.3521, and the new version crashes on some older MiniPCs. Their processors, such as the Intel Celeron N5105, can't run the new version. Newer processors such as the Intel N100 aren't affected. To see which processor your PC has, open **Task Manager** and select **Performance**.
+
+**Fix:** switch back to Windows' original terminal.
+
+1. Open **Settings** and go to **System > Advanced**. On older versions of Windows 11, this page is called **System > For developers**.
+2. Find the **Terminal** setting "Choose the default terminal app to host command-line apps" and set it to **Windows Console Host**.
+3. Close the driver and start it again from its desktop shortcut.
+
+The log window should now stay open, and the driver should connect to the Polaris Wi-Fi again.
