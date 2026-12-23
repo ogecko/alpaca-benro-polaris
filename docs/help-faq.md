@@ -1,5 +1,50 @@
 # Frequently Asked Questions
 
+## Buying a Polaris
+
+### P1 - Is the Polaris Right for Me?
+The Benro Polaris is unusual: a compact three-axis mount that runs on a photo tripod and handles landscape photography, panoramas, time-lapse and astrophotography. With the Alpaca Driver it becomes a capable astro mount. Whether it's right for you depends on what you want to image and how you like to work.
+
+**Reasons to choose a Polaris**
+
+- **Very compact and portable.** It's small and light, with no counterweight or wedge, so it's easy to carry to a dark site or travel with.
+- **Excellent build quality.** The mount is solidly made and well finished, and feels like a premium product.
+- **Strong payload for its weight.** Benro rates it at 7 kg. Camera, lens and accessories up to about 4.4 kg have been tested with good tracking (see [B5 - Heaviest Load?](#b5---heaviest-load)).
+- **Hands-free alignment.** Multi-point alignment measures how the mount is set up, then levels it and corrects for polar, boresight and cone error. There's no wedge to adjust by hand for polar alignment (see [Multi-Point Alignment](./initial-setup.md#multi-point-alignment)).
+- **Reuse your camera lenses.** The same camera and lenses work for both everyday photography and astrophotography, so you don't need to buy a telescope to get started.
+- **One mount, many uses.** The same mount captures astro landscapes and panoramas ([Panoramas](./img-panoramas.md)), deep-sky objects ([Deep-Sky Imaging](./img-dso.md)), planets ([Planetary Imaging](./img-planetary.md)) and satellites ([Satellite Imaging](./img-satellite.md)). Its third axis turns the camera to frame a target or follow field rotation.
+- **Open and expandable.** The open-source Alpaca Driver works with standard astronomy software such as NINA, PHD2, Stellarium, CCDciel and SkySafari, and its API is open for your own tools. You aren't tied to one brand of camera or software.
+- **Advanced features.** The driver adds multi-point alignment, plate solving, autofocus, pulse and sync guiding, PID motor control, periodic error correction, smart gotos, a deep-sky catalog, orbital tracking and mosaic planning (see [Features](./index.md#features)).
+- **Proven results.** Users capture guided deep-sky exposures of up to 300 seconds, and images at equivalent focal lengths up to 2720mm (see [B2 - Longest Focal Length?](#b2---longest-focal-length)).
+- **A good step up from a tracker.** If you have a simple star tracker, the Polaris adds goto, plate solving and automated sequences without the bulk of a large equatorial mount.
+- **Community.** An active [Discord](https://discord.gg/GVTwNmpBpE) community shares setups, results and help.
+
+**Reasons to consider something else**
+
+- **Benro's own app is limited for deep-sky.** It's fine for wide-field photography, but serious deep-sky imaging needs the Alpaca Driver running on a PC or MiniPC, plus software such as NINA (see [A5 - Why a PC or MiniPC?](#a5---why-a-pc-or-minipc)). This takes some time to set up and learn.
+- **Manufacturer support.** The Alpaca Driver is a community project, not a Benro product. Check Benro's current support and firmware updates in your region before you buy.
+- **Heavier telescopes.** For large telescopes, or payloads well beyond about 5 kg, a strain wave or equatorial mount will carry the load more easily. With heavy lenses the Polaris needs care with balance (see [Payload Slip on M2](./use-pulse-guiding.md#payload-slip-on-m2)).
+- **Very long focal lengths.** Long focal lengths are possible, but they need guiding and careful setup. If you mainly image small galaxies at long focal lengths, a dedicated astro mount may be easier.
+- **Near the zenith.** The Polaris can't point above an altitude of 81.5°.
+- **Price.** Compare it with the growing range of star trackers, compact strain wave mounts and smart telescopes, especially if you only want deep-sky imaging and won't use the Polaris's photography features.
+
+**Compared with other options**
+
+| | Benro Polaris + Alpaca | Star tracker | Strain wave mount | Smart telescope |
+|---|---|---|---|---|
+| **Examples** | Benro Polaris Astro Edition | Sky-Watcher Star Adventurer 2i, iOptron SkyGuider Pro, Move Shoot Move Nomad | ZWO AM3 or AM5, MLAstro Trinity, SAL-33, Proxisky UMi 17, Astrophilos AP-11 | ZWO Seestar S50, Dwarflab DWARF 3, Vaonis Vespera, Unistellar eQuinox |
+| **Best for** | One portable mount for photography and astrophotography | Wide-field astro and astro landscapes on a budget | Dedicated deep-sky imaging with heavier gear | Easy deep-sky viewing and imaging with little setup |
+| **Payload** | Cameras, lenses and small telescopes, up to about 4-5 kg in practice | Cameras and short to medium lenses, with a counterweight for heavier ones | Heavier telescopes and accessories | Built-in telescope and camera only |
+| **Mount weight** | About 1.5 kg, rated for 7 kg | About 1.7 kg, rated for about 5 kg | About 3.5-5 kg, rated for 7.5-13 kg without counterweight | About 2.5-3 kg, including the telescope and camera |
+| **Weight to carry** | Very light, on a photo tripod | Very light, on a photo tripod, plus a counterweight for heavier lenses | Heavier, and usually needs a sturdy astro tripod | Light, all in one unit |
+| **Equipment choice** | Your own cameras, lenses, focusers and guide scopes | Your own cameras and lenses | Your own telescopes, cameras and accessories | Fixed: can't change the lens, camera or focal length |
+| **Software** | Open: Alpaca Driver with NINA, PHD2, Stellarium and more | None needed: no goto, so you find and frame targets by hand | Open: usually ASCOM, INDI or ASIAIR | Closed: the maker's own app |
+| **Photography uses** | Panoramas, astro landscapes, time-lapse, satellites | Astro landscapes, some time-lapse | Astro only | Astro only |
+| **Setup and learning** | Moderate: needs a MiniPC and imaging software | Easy to start, but manual polar alignment and pointing each night | Moderate: needs a PC or controller and imaging software | Easy: phone app, mostly automatic |
+| **Expandable** | Yes, through the open driver and standard software | Limited: some support guiding, but no goto or plate solving | Yes, through standard software | Limited to what the maker adds |
+
+**In short:** choose the Polaris if you want one light, portable mount for both photography and astrophotography, and you're happy to run the Alpaca Driver on a MiniPC, Mac or Raspberry Pi. Consider a star tracker if you mainly shoot wide-field and want the lightest, cheapest option, and don't need goto or automation. Consider a strain wave mount if you only want deep-sky imaging and plan to use a heavier telescope. Consider a smart telescope if you want the simplest setup and don't mind a closed system you can't expand. If you're unsure, ask on the Discord, or on independent forums such as Stargazers Lounge or Cloudy Nights.
+
 ## Alpaca Driver
 
 ### A1 - Is Alpaca a Device?
