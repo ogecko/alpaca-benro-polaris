@@ -18,6 +18,7 @@ The Benro Polaris is unusual: a compact three-axis mount that runs on a photo tr
 - **Advanced features.** The driver adds multi-point alignment, plate solving, autofocus, pulse and sync guiding, PID motor control, periodic error correction, smart gotos, a deep-sky catalog, orbital tracking and mosaic planning (see [Features](./index.md#features)).
 - **Proven results.** Users capture guided deep-sky exposures of up to 300 seconds, and images at equivalent focal lengths up to 2720mm (see [B2 - Longest Focal Length?](#b2---longest-focal-length)).
 - **A good step up from a tracker.** If you have a simple star tracker, the Polaris adds goto, plate solving and automated sequences without the bulk of a large equatorial mount.
+- **Thoroughly documented.** The Alpaca Driver's searchable online documentation covers installation, step-by-step imaging guides, troubleshooting and in-depth reference material, backed by video tutorials. Few mounts, if any, are documented in as much detail (see [Getting Started](./getting-started.md)).
 - **Community.** An active [Discord](https://discord.gg/GVTwNmpBpE) community shares setups, results and help.
 
 **Reasons to consider something else**
