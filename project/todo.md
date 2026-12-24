@@ -57,7 +57,7 @@
 
 # Future Development Exploration
 
-## 0. Product Strategy and Positioning
+## GOAL 0 - Product Strategy and Positioning
 
 **Goal:** Make the Alpaca Driver + Pilot the best client for Benro Polaris and OnStepX mounts. It should be clearly better than the mount-vendor apps, and it should complement NINA/PINS rather than compete with them.
 
@@ -75,7 +75,8 @@ Other apps send commands and trust the mount. Our Driver watches the sky. It pla
 
 - **Versus MLAstro Hub / TRITON:** they're remote controls for the firmware. We add a closed loop the firmware can't run alone: plate-solved alignment with no star naming, sync guiding without a guide camera, measured PEC, and limits and residuals drawn on the sky.
 - **Versus Touch N Stars / NINA:** they automate the imaging session for any mount. We make *this* mount perform and feel effortless, and hand the session to them when needed.
-- **Your camera, fully in hand:** live view at high frame rate, real exposure and lens control (ISO, shutter, aperture), and focus in seconds, from the same app that points the mount. It works through the camera on the Polaris or a camera tethered to the Pi for OnStepX rigs. NINA, Hub and TRITON can't do this (item 4).
+- **Your camera, fully in hand:** live view at high frame rate, real exposure and lens control (ISO, shutter, aperture), and focus in seconds, from the same app that points the mount. It works through the camera on the Polaris or a camera tethered to the Pi for OnStepX rigs. NINA, Hub and TRITON can't do this (GOAL 4).
+- **The whole night, orchestrated (later):** owning the mount and the camera opens the door to running the sequence and mosaic too. The aim is a best-of-the-best sequencer built for these mounts (GOAL 10).
 - **Your sky, your gallery:** finished images return to the sky map, placed exactly where they belong. Pilot becomes a personal atlas of everything you've captured. It helps you curate targets (best version, still to shoot, worth another night) and makes it easy to show off your work.
 - **What makes it work:** a smart box between the mount and every app, and UX designed for one cold, dark night at a time.
 - Tagline candidate: "Point true. Track true. Effortlessly."
@@ -99,8 +100,8 @@ The experience is the product. Technical depth (QUEST, PEC, solving) only counts
   - Explain problems in plain language with a fix ("Wi-Fi dropped, retrying"; "target sets behind your tree line at 23:40").
 - **Practice:**
   - Write a design system before the sky-map UI.
-  - Prototype interactions before building them (item 7 Phase 0 controller-feel test).
-  - Field-test with real users at night, under stress (item 6 UX principles).
+  - Prototype interactions before building them (GOAL 7 Phase 0 controller-feel test).
+  - Field-test with real users at night, under stress (GOAL 6 UX principles).
   - Measure time-to-first-image and the number of taps per task.
   - Treat UX regressions as bugs.
 - Competitor UX is the bar to clear: MLAstro Hub's polished map, TRITON's "most operations with a single tap", Touch N Stars' tablet workflow.
@@ -117,9 +118,9 @@ The boundary rule: **Pilot owns the mount and the sky. NINA/PINS own the imaging
 |---|---|---|
 | Mount control, goto/sync, limits, park/home, tracking, PEC, backlash, pointing model | **Driver + Pilot** | Mount-specific depth that NINA/TNS cannot offer |
 | Sky map, target selection, framing, panorama planning, Tonight planning | **Pilot** | NINA/TNS keep their own generic framing; Pilot's version is mount-aware |
-| Quick plate-solve + sync for pointing refinement (no laptop) | **Driver + Pilot** | On-Pi hinted solver in the Driver, so sync guiding runs with no client connected (item 3). Pilot displays the results (item 7). |
-| Polaris onboard camera as an Alpaca camera | **Driver** | Exposed to NINA/PINS too (item 4) |
-| Sequencing, autofocus, filter wheels, flats, dithering, long autoguiding sessions | **NINA / PINS** | Pilot shows status at most. Don't rebuild a sequencer. |
+| Quick plate-solve + sync for pointing refinement (no laptop) | **Driver + Pilot** | On-Pi hinted solver in the Driver, so sync guiding runs with no client connected (GOAL 3). Pilot displays the results (GOAL 7). |
+| Polaris onboard camera as an Alpaca camera | **Driver** | Exposed to NINA/PINS too (GOAL 4) |
+| Sequencing, autofocus, filter wheels, flats, dithering, long autoguiding sessions | **NINA / PINS** (for now) | Pilot shows status at most for now. A later goal (GOAL 10) may take over sequencing and mosaics once the mount and camera are both ours. |
 | Phone/tablet remote for NINA sessions | **TNS** | Make the Driver a first-class mount in TNS/PINS. Don't compete with it. |
 
 - Pilot may grow "light imaging" for Polaris-only users (preview, single capture, hinted solve, simple timelapse/pano runs using the existing pano workflow). That is a quick-session tool, not a NINA replacement. Anything needing a sequence, autofocus or a guide camera hands off to NINA/PINS.
@@ -128,7 +129,7 @@ The boundary rule: **Pilot owns the mount and the sky. NINA/PINS own the imaging
 
 ### Differentiators (priority order)
 0. **UX excellence across every feature below** (see "UX as a key differentiator").
-1. **Parity sky map:** bright stars, Milky Way, constellations, DSOs from Pilot's catalog, current/target reticles, tap-to-goto, search, Tonight panel. This matches TRITON and gets close to Hub (item 7, Phases 1–3).
+1. **Parity sky map:** bright stars, Milky Way, constellations, DSOs from Pilot's catalog, current/target reticles, tap-to-goto, search, Tonight panel. This matches TRITON and gets close to Hub (GOAL 7, Phases 1–3).
 2. **Mount truth on the map:**
    - Axis and slew limits, meridian-flip zones and park/home (EQ). Zenith keyhole and field-rotation rate (alt-az Polaris).
    - A preview of the slew path before goto, with limit and cable-wrap checks.
@@ -143,7 +144,7 @@ The boundary rule: **Pilot owns the mount and the sky. NINA/PINS own the imaging
    - **Curate:** captured / in progress / wish list per target, the best version picked out, and "worth another night" prompts (more integration, a better season, a mosaic panel missing). These feed the Tonight planner.
    - **Show off:** zoom from the whole sky into your own image, a gallery view, a shareable page or image card with the image framed on the real sky with its details, and a slideshow or flythrough of your year.
    - Storage stays on the Driver/Pi or the user's PC. Sharing is opt-in.
-6a. **Tight camera integration:** live view, full exposure/lens control and fast live-view autofocus (item 4). The Benro app is the benchmark to beat.
+6a. **Tight camera integration:** live view, full exposure/lens control and fast live-view autofocus (GOAL 4). The Benro app is the benchmark to beat.
 7. **AR pointing on phones:** point the phone, tap, goto (`DeviceOrientationEvent` driving the same view controller).
 8. **Offline-first PWA:** a service worker caches the app and star tiles, so it works with no internet in the field.
 
@@ -154,25 +155,25 @@ The Driver publishes a capabilities record for the connected mount:
 - PEC type, rotator, camera
 - alignment model (QUEST vs OnStep native)
 
-Pilot renders its controls and map overlays from this record instead of branching on Polaris vs OnStepX. One client can then be best-in-class across both families (see item 2).
+Pilot renders its controls and map overlays from this record instead of branching on Polaris vs OnStepX. One client can then be best-in-class across both families (see GOAL 2).
 
 ### Suggested order
 1. Item 7 Phase 0 prototypes (device performance, data size, controller feel).
-2. Parity sky map for Polaris users (item 7 Phases 1–3). It is mount-agnostic, so it does not wait for OnStepX.
-3. LX200/OnStepX in the Driver plus the capabilities contract (item 2).
-4. Hinted browser solver and image overlays (item 7 Phase 4, item 3).
+2. Parity sky map for Polaris users (GOAL 7 Phases 1–3). It is mount-agnostic, so it does not wait for OnStepX.
+3. LX200/OnStepX in the Driver plus the capabilities contract (GOAL 2).
+4. Hinted browser solver and image overlays (GOAL 7 Phase 4, GOAL 3).
 5. AR, horizon mask, pointing heatmap, Replay atlas.
 
-## 1. Extend Client App support beyond Nina, CCDCiel and Stellarium
+## GOAL 1 - Extend Client App support beyond Nina, CCDCiel and Stellarium
 Consider supporting
 * LX200 Protocol - for non Alpaca Clients eg all three Apps below suppport LX200.
-* PINS: Pi N Stars - a modular astrophotography suite for Linux (github.com/nitr57/pins, MPL-2.0), designed to simplify and streamline image acquisition. It is a fork of N.I.N.A. aimed at the Raspberry Pi, with Touch N Stars as its UI. It supports ASCOM Alpaca and INDI and already lists OnStep mounts. Validate the Driver as an Alpaca mount under PINS, and check that TNS's mount, framing and TPPA pages work against it (see item 0 for the complement boundary).
+* PINS: Pi N Stars - a modular astrophotography suite for Linux (github.com/nitr57/pins, MPL-2.0), designed to simplify and streamline image acquisition. It is a fork of N.I.N.A. aimed at the Raspberry Pi, with Touch N Stars as its UI. It supports ASCOM Alpaca and INDI and already lists OnStep mounts. Validate the Driver as an Alpaca mount under PINS, and check that TNS's mount, framing and TPPA pages work against it (see GOAL 0 for the complement boundary).
 * AlpacaBridge (github.com/open-astro/AlpacaBridge) - noted only, no use or interop planned. A standalone C++ Alpaca server for cameras, filter wheels, focusers and more from many vendors (ZWO, QHY, ToupTek, Player One, Gemini...), Debian 13 arm64 only. Licence AGPL-3.0 with a vendor-SDK linking exception, so it is not embeddable in our backer-licensed Driver; it could only ever be used as a separate process over Alpaca HTTP. Possible personal use: in a PINS server to connect the Gemini Hub.
 * Touch N Stars - a phone/tablet remote for NINA (needs the Advanced API plugin) and PINS. It inherits our mount through NINA/PINS, so no direct integration is needed. Confirm a good experience and document it.
 * ASIAir -  the smart WiFi controller that fits in your pocket. Use your smartphone for infinite possibilities. Perfect for beginners and experts alike.
 * StellaVita - an intelligent astrophotography controller that seamlessly manages cameras, mounts, focusers, filter wheels, and more
 
-## 2. Extend Driver support neyond Polaris mounts (eg OnStepX, LX200)
+## GOAL 2 - Extend Driver support neyond Polaris mounts (eg OnStepX, LX200)
 
 **Goal:** Refactor the driver architecture to support multi-protocol mount communication, moving beyond the current Polaris-only implementation.
 
@@ -190,12 +191,12 @@ The Driver has two layers, and they behave differently per mount:
   - sync-guiding residual handling
   - PEC drift learning
   - periodic-error analysis
-  - the plate solver (item 3)
+  - the plate solver (GOAL 3)
   - logging and analysis pages
 - **Actuation layer (per-mount adapter):**
   - **Polaris = controller.** The Polaris firmware is the weak link, so the Driver must close the loop itself: the 5 Hz PID, Kalman filter, coordinated speed control, synchronous control, motion planner and backlash take-up. Unchanged.
   - **OnStepX = supervisor.** OnStepX already closes the loop at step level (µs timing) with its own goto, tracking, pointing model, backlash, PEC and limits. The Driver does **not** run a control loop for it. It measures (plate solves, guiding residuals, axis read-back) and pushes corrections into the firmware's own mechanisms every few seconds to minutes. Nothing timing-critical runs on the Pi/Mini-PC, so a Pi Zero 2W is enough. If the Pi drops out, the mount keeps tracking with the last model and offsets.
-- The mount adapter declares its **correction channels** in the capabilities contract (item 0). The estimation layer picks a channel and never talks protocol directly. OnStepX channels:
+- The mount adapter declares its **correction channels** in the capabilities contract (GOAL 0). The estimation layer picks a channel and never talks protocol directly. OnStepX channels:
   - pointing-model upload or coefficient write
   - sync
   - per-axis tracking-rate offsets
@@ -230,11 +231,11 @@ The Driver has two layers, and they behave differently per mount:
   - A custom OnStepX plugin/binary protocol: needs custom firmware, same objection as depending on patched Polaris firmware.
 - Detect the firmware version and query build capabilities at connect time. Keep a plain Meade LX200 subset as a fallback adapter for other mounts.
 - Transport: USB serial (CP2102) when guiding, TCP over Wi-Fi otherwise (ports 9996–9999), Bluetooth classic serial optional.
-- Do not confuse this with item 1, where the Driver *serves* LX200 to clients.
+- Do not confuse this with GOAL 1, where the Driver *serves* LX200 to clients.
 
 ### Other refinements
 - Introduce a `driver/mount/` abstraction (Polaris controller adapter | OnStepX supervisor adapter | generic LX200) behind the existing Alpaca Telescope/Rotator devices.
-- Publish the **mount capabilities contract** (item 0), including correction channels, so Pilot adapts its controls and sky-map overlays per mount.
+- Publish the **mount capabilities contract** (GOAL 0), including correction channels, so Pilot adapts its controls and sky-map overlays per mount.
 - Feature parity with MLAstro Hub / TRITON, so OnStepX owners lose nothing by switching:
   - site, time and location checks
   - axis, horizon and meridian limits, with overlays on the sky map
@@ -243,7 +244,7 @@ The Driver has two layers, and they behave differently per mount:
   - OnStep PEC record/playback
   - multi-star alignment, plus polar-alignment error readout
   - firmware version display (flashing stays with the vendor web flasher)
-- Keep serving standard Alpaca (and LX200, item 1) to NINA/PINS/ASIAIR, so the Driver sits transparently between the mount and every client.
+- Keep serving standard Alpaca (and LX200, GOAL 1) to NINA/PINS/ASIAIR, so the Driver sits transparently between the mount and every client.
 
 ### Phase 0 — Risk Reduction Prototypes
 - Bench rig: an ESP32 board running OnStepX (no load) to test the protocol before touching a SAL-33.
@@ -252,7 +253,7 @@ The Driver has two layers, and they behave differently per mount:
 - Latency: command round-trip over Wi-Fi vs USB, and whether pulse-guide timing is acceptable over Wi-Fi.
 - PEC: whether the virtual-index phase survives a power cycle on the SAL-33 (position memory) and whether a measured harmonic PE profile improves tracking.
 
-## 3. Plate-Solving on the Raspberry Pi Zero 2W
+## GOAL 3 - Plate-Solving on the Raspberry Pi Zero 2W
 
 **Goal:** Retrieve an image directly from the Benro Polaris's own camera (over the existing BLE/Wifi protocol already used for FILE/STORAGE queries in `polaris.py`), plate-solve it locally on the Pi Zero 2W, and feed the result into the Driver's existing "Plate Solved/ASCOM" sync/correction pipeline in `control.py` (see `driver/control.py:1873`). End state: on-demand and periodic plate-solve/sync entirely on-Pi, no laptop, NINA, or ASTAP required for basic pointing refinement.
 
@@ -270,8 +271,8 @@ The Driver has two layers, and they behave differently per mount:
 
 ### Phase 0 — Risk Reduction Prototypes
 - Image retrieval: extend the existing FILE (`771`) / STORAGE (`775`) handling in `polaris.py` (currently only logged, not downloaded) into an actual file transfer. Prototype standalone, measure latency and resolution of a still pulled from the Polaris.
-- Solve engine choice: evaluate tetra3 (Apache-2.0, pure Python) vs cedar-solve/cedar-detect (faster, but cedar-detect is FSL-licensed) against our licensing/distribution needs. Also weigh a portable core (e.g. Rust, compiled to native arm64 for the Pi and to WASM for the browser) so the same solver can run in Alpaca Pilot if browser solving is ever needed. See item 7, Plate-Solving Synergy. Decide before deeper integration.
-- Solve database: build a star-pattern database sized to typical cameras used with the Polaris (a one-time generation step). Generate it from the same merged Gaia/Hipparcos/Pilot star catalog as the item 7 Sky Map, so the map and the solver share one reference catalog. Confirm database file size and solve accuracy on real sample images, not synthetic ones. Explore whether ASTAP databases could be used.
+- Solve engine choice: evaluate tetra3 (Apache-2.0, pure Python) vs cedar-solve/cedar-detect (faster, but cedar-detect is FSL-licensed) against our licensing/distribution needs. Also weigh a portable core (e.g. Rust, compiled to native arm64 for the Pi and to WASM for the browser) so the same solver can run in Alpaca Pilot if browser solving is ever needed. See GOAL 7, Plate-Solving Synergy. Decide before deeper integration.
+- Solve database: build a star-pattern database sized to typical cameras used with the Polaris (a one-time generation step). Generate it from the same merged Gaia/Hipparcos/Pilot star catalog as the GOAL 7 Sky Map, so the map and the solver share one reference catalog. Confirm database file size and solve accuracy on real sample images, not synthetic ones. Explore whether ASTAP databases could be used.
 - On-device performance: run centroid-extraction + solve as a standalone script directly on a Pi Zero 2W (not a dev machine) to get real timing/memory numbers. Target: comparable to or better than cedar-solve's published ~200ms Pi Zero 2 benchmark.
 - Concurrency check: run the solve prototype alongside the live `polaris-driver` service and confirm combined memory stays within the Pi Zero 2W's ~416MB usable budget (see the `top` benchmark already in `docs/install-pi.md`).
 
@@ -287,7 +288,7 @@ Replace the manual "Solve and Sync every 2–5 minutes" NINA workflow (see `docs
 ### Phase 4 — Hardening & Docs
 Field-test across a full session, handle solve failures (clouds, filters, poor focus) gracefully without disturbing tracking/PEC, then document setup and expected performance in `docs/`.
 
-## 4. Camera Control: Live View, Exposure, Lens and Focus
+## GOAL 4 - Camera Control: Live View, Exposure, Lens and Focus
 
 **Goal:** Tight camera integration as a headline differentiator. The Driver provides one high-level **Camera API**, with backends for the camera on the Polaris (Benro protocol) and for a camera tethered to the Pi/Mini-PC (gphoto2, for OnStepX rigs). Pilot uses it the same way for every backend:
 - high-frame-rate live view
@@ -317,7 +318,7 @@ Pilot must match it, then exceed it with the sky map, focus metrics and autofocu
 - **Settings get/set:** ISO, shutter (incl. bulb), aperture, white balance, EV, image format (RAW/JPEG), drive mode, mirror lock-up, long-exposure noise reduction, etc.
 - **Live view:** JPEG frames passed straight through to Pilot over the existing WebSocket (no decode on the Pi), with variable resolution/frame rate and the body's magnified live view (5×/10×) for focus.
 - **Focus drive:** step the lens near/far by small, medium or large steps where supported (e.g. Canon manual focus drive via gphoto2).
-- **Capture/download:** single shots, sequences and bulb. Results go to the solver (item 3) and to the gallery (item 0, differentiator 6).
+- **Capture/download:** single shots, sequences and bulb. Results go to the solver (GOAL 3) and to the gallery (GOAL 0, differentiator 6).
 - **Alpaca `ICameraV3`:** a facade over the same API (Connected, CameraState, StartExposure, ImageReady, ImageArray, Gain/ISO, exposure). Run ConformU against it.
 
 ### Backends
@@ -331,7 +332,7 @@ Pilot must match it, then exceed it with the sky map, focus metrics and autofocu
 3. **Later / out of scope for now:** dedicated astro cameras through vendor SDKs.
 
 ### Pilot features
-- **Live view panel,** and live view placed on the sky map at its true position and roll (item 7). A solve every few seconds while framing.
+- **Live view panel,** and live view placed on the sky map at its true position and roll (GOAL 7). A solve every few seconds while framing.
 - **Focus assistant:**
   - HFR/FWHM, star count and a contrast score computed in the browser from live view frames
   - a Bahtinov mask helper
@@ -359,7 +360,7 @@ The Camera API with the first available backend: live view in Pilot, settings ge
 Focus drive, browser focus metrics, the focus assistant, then live-view autofocus run by the Driver.
 
 ### Phase 3 — Alpaca Camera + Solver
-The `ICameraV3` facade, passing ConformU and NINA/CCDciel/PINS connection tests. Captures feed the on-Pi solver (item 3).
+The `ICameraV3` facade, passing ConformU and NINA/CCDciel/PINS connection tests. Captures feed the on-Pi solver (GOAL 3).
 
 ### Phase 4 — Second Backend
 Add whichever of Polaris / gphoto2 wasn't first, so Polaris and OnStepX rigs get the same Pilot experience.
@@ -368,7 +369,7 @@ Add whichever of Polaris / gphoto2 wasn't first, so Polaris and OnStepX rigs get
 Live view and captures on the sky map, captures added to the gallery, documentation of supported bodies and lenses, and the release-checklist ConformU entry.
 
 
-## 5. PHD2 on the Raspberry Pi Zero 2W
+## GOAL 5 - PHD2 on the Raspberry Pi Zero 2W
 
 **Goal:** Run PHD2 itself on the Pi Zero 2W, using a USB-attached guide scope/camera for pulse-guiding, and have it drive the Driver's existing ASCOM Alpaca `ITelescopeV3.PulseGuide` interface — eliminating the Windows/Mac Mini-PC currently required for the "Pulse Guiding" workflow in `docs/use-pulse-guiding.md`. The main imaging camera stays on the existing Polaris/Alpaca path; only the guiding loop moves onto the Pi.
 
@@ -397,7 +398,7 @@ Package the bridge (and Xvfb) as systemd services alongside `polaris-driver.serv
 Document the required powered USB hub, tested guide camera models, and setup workflow in `docs/install-minipc.md` / `docs/use-pulse-guiding.md` / `docs/install-pi.md`.
 
 
-## 6. UX Rationalisation
+## GOAL 6 - UX Rationalisation
 ### Connect
 ### Dashboard
 * Multiple Views of sky map     - Main Camera, Guide Camera, Whole Sky Camera, Mount Camera, Target
@@ -450,11 +451,11 @@ Document the required powered USB hub, tested guide camera models, and setup wor
 * filename - camera, filter, data, 
 
 
-## 7. Sky Map
+## GOAL 7 - Sky Map
 
-**Goal:** A GPU-rendered, star-accurate sky map inside Alpaca Pilot that serves as the common visual backdrop for the Atlas / Live / Replay views sketched in item 6. It shows the sky exactly as the mount and camera see it: current pointing, target pointing, the camera frame rolled to its true orientation, and live or captured images laid on top of a real star field. The view moves smoothly and with momentum in whichever Pilot reference frame is active (Topocentric, Equatorial or Galactic).
+**Goal:** A GPU-rendered, star-accurate sky map inside Alpaca Pilot that serves as the common visual backdrop for the Atlas / Live / Replay views sketched in GOAL 6. It shows the sky exactly as the mount and camera see it: current pointing, target pointing, the camera frame rolled to its true orientation, and live or captured images laid on top of a real star field. The view moves smoothly and with momentum in whichever Pilot reference frame is active (Topocentric, Equatorial or Galactic).
 
-**Benefits:** Framing, target selection and checking pointing all happen in one place, with no Stellarium or NINA framing assistant needed. A captured image can be checked against the real sky straight away, and the map gives the Plate-Solving (item 3) and Camera (item 4) goals somewhere to show their results.
+**Benefits:** Framing, target selection and checking pointing all happen in one place, with no Stellarium or NINA framing assistant needed. A captured image can be checked against the real sky straight away, and the map gives the Plate-Solving (GOAL 3) and Camera (GOAL 4) goals somewhere to show their results.
 
 ### Requirements
 
@@ -463,10 +464,10 @@ Document the required powered USB hub, tested guide camera models, and setup wor
 - The star field is fixed in the equatorial (ICRS/J2000) frame. Stars never move in the data. Only the view changes.
 - DSOs come from the existing Pilot catalog (`catalog_*.json`: position, size `Sz`, type `C1`/`C2`, rating `Rt`), so the map and the Catalog page always agree.
 - Constellation stick figures and IAU constellation boundaries.
-- The star data is also the reference catalog for the on-Pi solver (item 3): one build pipeline and one source of truth for both drawing and solving.
+- The star data is also the reference catalog for the on-Pi solver (GOAL 3): one build pipeline and one source of truth for both drawing and solving.
 
 **Plate-Solving**
-- Solving is done on the Driver side, not in the browser (see item 3, "Architecture decision"). Sync guiding must keep running with no client connected. Providers: the on-Pi hinted solver (plan of record) or external NINA/ASTAP/PINS syncs. Firmware-side solving (OpenPolaris) is watched, not depended on.
+- Solving is done on the Driver side, not in the browser (see GOAL 3, "Architecture decision"). Sync guiding must keep running with no client connected. Providers: the on-Pi hinted solver (plan of record) or external NINA/ASTAP/PINS syncs. Firmware-side solving (OpenPolaris) is watched, not depended on.
 - The map *displays* every solve: the image placed by its WCS, the solved centre versus the mount's belief, and the residual vector. This holds whichever provider produced it.
 - Browser solving is optional and later. It covers only images that never pass through the Driver (imported FITS/JPEG for Replay).
 - Positions are correct for the date shown (precession/nutation, proper motion to epoch). For Replay, that is the image's capture time.
@@ -543,7 +544,7 @@ Document the required powered USB hub, tested guide camera models, and setup wor
 - Grids: a procedural full-screen fragment pass that works out each pixel's coordinates in the chosen frame and draws anti-aliased lines, with line spacing adapting to FOV. This is cheap and needs no geometry.
 - Constellations: HIP-indexed line pairs (e.g. Stellarium's modern sky culture; check the licence) resolved against the star buffer at build time, drawn as instanced screen-space-width line segments. Boundaries come from the IAU/Davenport vertex list.
 - Images: a quad per image, defined by its WCS (centre, PA, pixel scale, size). The fragment shader un-projects gnomonically, so an image lines up exactly with the stars at any view projection. Live Preview is the same thing with a streaming texture.
-- Reticles: the sensor rectangle as four great-circle arcs about the pointing, rolled by PA or rotator angle, with a crosshair. Blue for current and red for target, matching the colours in item 6.
+- Reticles: the sensor rectangle as four great-circle arcs about the pointing, rolled by PA or rotator angle, with a crosshair. Blue for current and red for target, matching the colours in GOAL 6.
 - Labels and picking: done on the CPU with a HEALPix spatial index over bright stars, DSOs and constellation centroids. Each frame, cull to the view, rank, take the top N and do greedy collision layout. Draw into a DOM or Canvas2D layer positioned from the projected coordinates. With a few dozen labels, this is simpler and sharper than SDF text on the GPU. Picking uses the same index (nearest in angle), so no GPU picking pass is needed.
 
 **Plate-Solving Synergy**
@@ -553,23 +554,23 @@ Document the required powered USB hub, tested guide camera models, and setup wor
   3. Match them to detected centroids with triangle/quad hashing and a small search over roll and offset.
   4. Least-squares fit a WCS (centre, PA, scale, optional SIP distortion), then verify.
 
-  This needs only the render catalog, not a pattern database. It is cheap enough for the Pi Zero 2W, and runs in the Driver (item 3, provider 2).
+  This needs only the render catalog, not a pattern database. It is cheap enough for the Pi Zero 2W, and runs in the Driver (GOAL 3, provider 2).
 - **Blind fallback.** When there is no hint, or the hint is wrong (after a sync failure or an unknown image), fall back to a tetra3-style pattern database built by the same `utility/` pipeline from the same stars. Size it to the FOV range of cameras used with the Polaris. It lives on the Driver's storage, and the browser never needs it.
 - **Star detection** (background estimation, peak finding, centroiding) runs natively on the Pi (numpy, or Rust if numpy is too slow).
 - **Solver language.** The solver is Driver-side, so a single Python/numpy implementation is enough at first. A Rust core (PyO3 for the Driver) is only worth it if Pi Zero 2W timing demands it. A WASM build for browser solving of imported images is a later, optional extra from the same core.
 - **Solution feeds everything.** Every Driver-side solve, from any provider, writes its WCS onto the image record (Replay placement) and feeds the same sync path as external ASCOM plate-solve syncs (`control.py`). The Driver pushes it to Pilot over the existing WebSocket stream for display.
-- **Map as test harness.** The PSF star renderer can generate synthetic frames with known WCS, noise and seeing for solver unit tests. Real-image validation (item 3, Phase 0) still applies.
+- **Map as test harness.** The PSF star renderer can generate synthetic frames with known WCS, noise and seeing for solver unit tests. Real-image validation (GOAL 3, Phase 0) still applies.
 
 **Pilot integration**
 - `SkyMap.vue` component plus a `skymap` Pinia store holding view state, layer toggles, selection and follow mode.
 - Reads `status` (pointing, `siderealtime`, `gpv`), `config` (site, sensor/focal length), `catalog` (DSOs) and `ui.coordFrame`.
 - Emits Goto / Target / Sync through the existing device actions.
-- Solar-system bodies (item 6's "Orbit") are computed once per frame on the CPU and injected as a small dynamic buffer.
+- Solar-system bodies (GOAL 6's "Orbit") are computed once per frame on the CPU and injected as a small dynamic buffer.
 
 **Out of scope / stretch**
 - HiPS or TOAST survey imagery (DSS/Mellinger) as a background layer.
 - Atmospheric refraction and extinction.
-- Ground/horizon *rendering* (photographic landscape). The horizon *mask* captured with the Polaris camera is in scope (item 0, differentiator 5).
+- Ground/horizon *rendering* (photographic landscape). The horizon *mask* captured with the Polaris camera is in scope (GOAL 0, differentiator 5).
 - Volumetric DSO rendering.
 
 ### Refinements (Dec 2026 review)
@@ -579,7 +580,7 @@ Document the required powered USB hub, tested guide camera models, and setup wor
   - Gaia (attribution)
   - Celestia Atlas (MIT; Touch N Stars' renderer) is worth evaluating as a base or reference before building our own. Confirm its licence and how well it fits gnomonic precision, mount overlays and WebGPU.
 - **Beat Hub's map on mount truth, not on prettiness alone.** Hub = Stellarium Web + meridian + limits. Beyond that, Pilot adds:
-  - limits and flip zones driven by the capabilities contract (item 0)
+  - limits and flip zones driven by the capabilities contract (GOAL 0)
   - zenith keyhole and field-rotation rate for alt-az
   - a slew-path preview with limit and cable-wrap checks before goto
   - a heatmap of QUEST/sync residuals
@@ -616,10 +617,10 @@ Grids, current and target reticles, follow modes, and animated transitions to mo
 Constellations, DSOs, top-N labels, and tap-to-select wired to Goto/Target.
 
 ### Phase 4 — Image Overlays
-Captured images placed by WCS and Live Preview, solved on the Driver side by whichever provider is available (item 3). Depends on item 4 (camera) for a live source. NINA/ASTAP-solved images, and syncs arriving through Alpaca, can be shown in the meantime.
+Captured images placed by WCS and Live Preview, solved on the Driver side by whichever provider is available (GOAL 3). Depends on GOAL 4 (camera) for a live source. NINA/ASTAP-solved images, and syncs arriving through Alpaca, can be shown in the meantime.
 
 ### Phase 5 — Dashboard Integration
-Embed as the Atlas / Live / Replay backdrop from item 6. Replay renders the sky at the capture time.
+Embed as the Atlas / Live / Replay backdrop from GOAL 6. Replay renders the sky at the capture time.
 
 ### Open Questions
 - The draft said "mag -11". This plan assumes the intended faint limit is **+11**, since the brightest star (Sirius) is about −1.5. Confirm, and decide whether 11 is still right on phones given the download size.
@@ -631,7 +632,7 @@ Embed as the Atlas / Live / Replay backdrop from item 6. Replay renders the sky 
 
 
 
-## 8. INDI Support for the Driver
+## GOAL 8 - INDI Support for the Driver
 
 **Goal:** Expose the Driver's existing Telescope/Rotator (and, once far enough along, Camera) control as a proper INDI device, so the broader Linux astronomy ecosystem (KStars/Ekos, INDI-based CCDciel, PHD2-on-Linux) can drive the Benro Polaris the same way Windows users do today via ASCOM/Alpaca — one reusable driver instead of a bespoke bridge per INDI client. This generalizes (and can share prototype work with) the narrow guide-pulse-only INDI bridge sketched under the PHD2 goal above.
 
@@ -658,7 +659,7 @@ Package as a systemd service alongside `polaris-driver.service`, and write INDI/
 ### Phase 5 — Compliance Validation
 Validate against INDI's own driver compliance/test tooling (the INDI analogue of ConformU) and add to the release checklist.
 
-## 9. Equipment-Based, Multi-Device Architecture (next: SAL-33)
+## GOAL 9 - Equipment-Based, Multi-Device Architecture (next: SAL-33)
 
 **Goal:** Refactor the Alpaca Driver and Alpaca Pilot so the Benro Polaris becomes one supported piece of equipment among several, with the MLAstro SAL-33 as the second. The user chooses the equipment they own, and the Alpaca devices, features and Pilot pages they get follow from that equipment. This is the structural work that Goal 2 (LX200/OnStepX protocol support) depends on, and it leaves room for other Alpaca device types (rotators, cameras, switches, focusers) without over-engineering for them now. Placeholder docs for the SAL-33 are in `project/sal-33/` (user manual, forum notes, pin map).
 
@@ -773,3 +774,52 @@ Keep one repo and **rename it at the v3 release** (when SAL-33 support ships), r
 - Final project name (see Project Rename and Launch): "Alpaca Pilot" or another?
 - One piece of equipment at a time in v3.0 with concurrent equipment in v3.x, or concurrent from the start?
 - Which existing driver-side features (pano, orbital tracking, alignment model, backlash) should be offered on OnStepX equipment, and which defer to the mount firmware? Phase 0's native vs Driver-guided comparison should settle most of this.
+
+
+## GOAL 10 - Sequencing and Mosaics (later)
+
+**Goal:** Once the Driver controls both the mount (GOAL 2) and the camera (GOAL 4), take over the imaging sequence and mosaics too. Build a sequencer that is clearly better than the existing ones: simpler for the common night, and powerful when needed. Synthesise the best ideas from every major sequencer rather than cloning any one of them.
+
+**Why:**
+- Today the session hands off to NINA/PINS (see GOAL 0's boundary), so the user juggles two apps and two models of the mount.
+- With the mount, camera, solver, sky map and gallery in one place, a sequence can be planned on the sky, framed with live view, and executed with mount-aware decisions:
+  - meridian flip and limits
+  - sync guiding
+  - the Polaris rotator/pano workflow
+- Results then flow straight into the gallery and target curation (GOAL 0, differentiator 6).
+- A user reports that PINS's sequencer is better than NINA's Advanced Sequencer. Verify this in the review.
+
+**Status:** later goal. Until then the GOAL 0 boundary stands: NINA/PINS own the imaging session.
+
+### Phase 0 — Review and Synthesis
+- **Review the major astrophotography sequencers:**
+  - NINA (Simple and Advanced Sequencer, plus key plugins)
+  - PINS / Touch N Stars sequence editor and Sequence Creator
+  - Ekos Scheduler/Sequencer (KStars)
+  - ASIAIR Plan and Autorun
+  - Sequence Generator Pro
+  - Voyager (incl. DragScript and RoboTarget)
+  - CCDciel
+  - the smart-telescope apps (Seestar, Dwarf), for simplicity benchmarks
+- **Compare them on:**
+  - time to set up a typical night
+  - target/mosaic planning
+  - conditions and triggers (meridian flip, refocus, altitude, twilight, weather/safety)
+  - recovery from failure (clouds, lost solve, guiding loss)
+  - multi-night/project tracking
+  - flats/darks handling
+  - visibility while running, on a phone
+- **Write a "best of the best" design:** the features and interaction patterns worth taking, the pain points to avoid, and where mount/camera ownership enables something none of them can do.
+
+### Candidate directions (to be validated by Phase 0)
+- **Plan on the sky:** targets, mosaics and panoramas drawn and adjusted on the sky map (GOAL 7), with time windows from the Tonight planner and horizon mask.
+- **Projects, not just sequences:** a target's goal (total integration per filter or mosaic panel) tracked across nights, with the sequencer filling the gaps automatically. Ties into gallery curation.
+- **Simple by default:** a one-screen "image this tonight" flow for the common case, with advanced conditions and triggers by progressive disclosure.
+- **Mount-aware execution:** uses the Driver's knowledge of limits, flips, pointing residuals, PEC and sync guiding, rather than treating the mount as a generic device.
+- **Robust recovery:** clear, automatic handling of clouds, failed solves and dropped connections, with plain-language status on the phone.
+- **Interop:** import/export with NINA/PINS sequences where practical, and continue to support handing the session to them.
+
+### Open Questions
+- Does this replace NINA/PINS for Polaris/OnStepX users, or remain a lighter-weight alternative alongside them?
+- Should sequencing run on the Driver (survives the phone sleeping; the likely answer), with Pilot as editor and monitor?
+- Guide-camera guiding and filter wheels/focusers: in scope, or still NINA/PINS territory?
