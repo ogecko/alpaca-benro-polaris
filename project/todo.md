@@ -75,6 +75,7 @@ Other apps send commands and trust the mount. Our Driver watches the sky. It pla
 
 - **Versus MLAstro Hub / TRITON:** they're remote controls for the firmware. We add a closed loop the firmware can't run alone: plate-solved alignment with no star naming, sync guiding without a guide camera, measured PEC, and limits and residuals drawn on the sky.
 - **Versus Touch N Stars / NINA:** they automate the imaging session for any mount. We make *this* mount perform and feel effortless, and hand the session to them when needed.
+- **Your camera, fully in hand:** live view at high frame rate, real exposure and lens control (ISO, shutter, aperture), and focus in seconds, from the same app that points the mount. It works through the camera on the Polaris or a camera tethered to the Pi for OnStepX rigs. NINA, Hub and TRITON can't do this (item 4).
 - **Your sky, your gallery:** finished images return to the sky map, placed exactly where they belong. Pilot becomes a personal atlas of everything you've captured. It helps you curate targets (best version, still to shoot, worth another night) and makes it easy to show off your work.
 - **What makes it work:** a smart box between the mount and every app, and UX designed for one cold, dark night at a time.
 - Tagline candidate: "Point true. Track true. Effortlessly."
@@ -142,6 +143,7 @@ The boundary rule: **Pilot owns the mount and the sky. NINA/PINS own the imaging
    - **Curate:** captured / in progress / wish list per target, the best version picked out, and "worth another night" prompts (more integration, a better season, a mosaic panel missing). These feed the Tonight planner.
    - **Show off:** zoom from the whole sky into your own image, a gallery view, a shareable page or image card with the image framed on the real sky with its details, and a slideshow or flythrough of your year.
    - Storage stays on the Driver/Pi or the user's PC. Sharing is opt-in.
+6a. **Tight camera integration:** live view, full exposure/lens control and fast live-view autofocus (item 4). The Benro app is the benchmark to beat.
 7. **AR pointing on phones:** point the phone, tap, goto (`DeviceOrientationEvent` driving the same view controller).
 8. **Offline-first PWA:** a service worker caches the app and star tiles, so it works with no internet in the field.
 
@@ -285,32 +287,86 @@ Replace the manual "Solve and Sync every 2–5 minutes" NINA workflow (see `docs
 ### Phase 4 — Hardening & Docs
 Field-test across a full session, handle solve failures (clouds, filters, poor focus) gracefully without disturbing tracking/PEC, then document setup and expected performance in `docs/`.
 
-## 4. Alpaca Camera Support for the Driver
+## 4. Camera Control: Live View, Exposure, Lens and Focus
 
-**Goal:** Expose the Benro Polaris's own onboard camera as a standard ASCOM Alpaca `ICameraV3` device within the Driver, alongside the existing Telescope/Rotator devices — driven by the currently-unused camera protocol already visible in `polaris.py` (the `_polaris_mode` mode switch — Photo/Pano/Timelapse/HDR/Astro/Video — and the FILE (`771`)/STORAGE (`775`) responses). This gives any Alpaca-aware client (NINA, CCDciel) a standard way to capture/download images straight from the Polaris without its native app, and gives the Plate-Solving goal above a real image source instead of ad-hoc retrieval.
+**Goal:** Tight camera integration as a headline differentiator. The Driver provides one high-level **Camera API**, with backends for the camera on the Polaris (Benro protocol) and for a camera tethered to the Pi/Mini-PC (gphoto2, for OnStepX rigs). Pilot uses it the same way for every backend:
+- high-frame-rate live view
+- full exposure and lens control (ISO, shutter/bulb, aperture, white balance, format, drive mode)
+- lens focus drive
+- capture and download
 
-**Benefits:** No USB tether cable to the camera. Capture wirelessly straight from the Polaris through a standard Alpaca camera, usable by NINA/CCDciel and by our own Alpaca Pilot.
+The same API also backs a standard Alpaca `ICameraV3` device, so NINA/CCDciel/PINS can still run sequences.
+
+**Why:** NINA's autofocus and DSLR handling are slow and cumbersome. Every step is a full exposure plus a download, and the curve fit takes minutes. SharpCap and EOS Utility feel far better because they stream live view at high frame rate, so focusing and framing are interactive. Neither MLAstro Hub nor TRITON controls a camera at all. Pilot can combine live view with the mount and the sky map in one app.
+
+**Reference model:** the Benro Polaris app already streams live view well and exposes more camera capability than other simple camera interfaces. Use it as:
+1. the **benchmark** for latency, frame rate, settings coverage and ease of use, compared side by side;
+2. a **source**: reuse its protocol (via the `ghidra_polestar_app` / `Polaris_Internal_*` reverse engineering) for the Polaris backend.
+
+Pilot must match it, then exceed it with the sky map, focus metrics and autofocus.
+
+**Benefits:**
+- Focus in seconds rather than minutes.
+- Frame interactively on live view.
+- Full exposure and lens control from the app that points the mount.
+- No USB tether needed with the Polaris backend.
+- One Alpaca camera that NINA/CCDciel/PINS can use as well.
+
+### Camera API (Driver)
+- **Capabilities:** the settings available and their allowed values, depending on body and lens. Pilot builds its controls from this.
+- **Settings get/set:** ISO, shutter (incl. bulb), aperture, white balance, EV, image format (RAW/JPEG), drive mode, mirror lock-up, long-exposure noise reduction, etc.
+- **Live view:** JPEG frames passed straight through to Pilot over the existing WebSocket (no decode on the Pi), with variable resolution/frame rate and the body's magnified live view (5×/10×) for focus.
+- **Focus drive:** step the lens near/far by small, medium or large steps where supported (e.g. Canon manual focus drive via gphoto2).
+- **Capture/download:** single shots, sequences and bulb. Results go to the solver (item 3) and to the gallery (item 0, differentiator 6).
+- **Alpaca `ICameraV3`:** a facade over the same API (Connected, CameraState, StartExposure, ImageReady, ImageArray, Gain/ISO, exposure). Run ConformU against it.
+
+### Backends
+1. **Polaris / Benro protocol:** the camera on the Polaris. Builds on the protocol seen in `polaris.py`:
+   - the `_polaris_mode` switch (Photo/Pano/Focus/Timelapse/HDR/Astro/Video)
+   - FILE (`771`) / STORAGE (`775`)
+   - the live view and camera-settings messages the Benro app uses, still to be identified
+2. **Local gphoto2:** a camera USB-tethered to the Pi/Mini-PC (OnStepX rigs, or a Polaris user who prefers a tether).
+   - Coverage is strongest for Canon, good for Nikon, patchier for Sony/Fuji.
+   - libgphoto2 is LGPL; confirm that dynamic linking, or calling the `gphoto2` command-line tool, is compatible with our distribution licence.
+3. **Later / out of scope for now:** dedicated astro cameras through vendor SDKs.
+
+### Pilot features
+- **Live view panel,** and live view placed on the sky map at its true position and roll (item 7). A solve every few seconds while framing.
+- **Focus assistant:**
+  - HFR/FWHM, star count and a contrast score computed in the browser from live view frames
+  - a Bahtinov mask helper
+  - magnified live view
+  - near/far focus buttons
+- **Fast autofocus:** the Driver owns the loop (step, measure, fit) using live view metrics, so it survives the phone sleeping. Target seconds, not minutes. The focus curve is drawn live.
+- **Exposure helpers:**
+  - histogram and star-saturation warnings
+  - the longest untrailed exposure for the current focal length
+  - ISO guidance
+- **Settings per target and session,** remembered and restored.
 
 ### Phase 0 — Risk Reduction Prototypes
-- Reverse-engineer/confirm the full capture sequence (mode switch → trigger exposure → poll for FILE ready → retrieve) standalone, outside the Alpaca layer.
-- Determine how much exposure control the protocol actually exposes (duration, ISO/gain) versus what's fixed by the Polaris app's own settings — this bounds how much of `ICameraV3` can realistically be implemented.
-- Measure image transfer size/latency against Alpaca's expected `ImageReady`-polling timing model, and confirm it's workable on the Pi Zero 2W's storage/memory.
-- Assess whether the "Video" mode can back a lightweight preview/live-view capability distinct from full-resolution stills.
+- **Benro app benchmark:** measure the app's live view latency, frame rate and resolution, and list the camera settings it exposes, per body tested.
+- **Polaris protocol:** identify the live view and camera-settings messages the Benro app uses (packet capture, plus the Ghidra work). Confirm we can get frames, get/set exposure settings, trigger capture and download files. The whole Polaris backend depends on this.
+- **gphoto2 on a Pi Zero 2W:** live view frame rate and CPU load on Canon, Nikon and Sony bodies, with the single USB port shared with the Wi-Fi adapter. Also compare against a Pi 4/5 and a Mini-PC.
+- **Focus drive:** which bodies and lenses accept step-by-step focus commands, and how repeatable the steps are.
+- **Alpaca timing:** check image transfer size and latency against Alpaca's `ImageReady` polling model.
+- **Licence check:** libgphoto2 / python-gphoto2.
 
-### Phase 1 — Minimal Read-Only Camera Device
-Implement the bare-minimum `ICameraV3` surface (Connected, CameraState, StartExposure via the existing mode/trigger sequence, ImageReady, ImageArray) — enough to pass ConformU and complete a basic NINA/CCDciel connection test.
+### Phase 1 — Live View + Settings
+The Camera API with the first available backend: live view in Pilot, settings get/set, single capture and download.
 
-### Phase 2 — Exposure Controls & Metadata
-Add Gain/ISO and exposure-duration controls where the protocol supports them, plus correct image metadata (bit depth, Bayer pattern if RAW) so downstream apps display/debayer correctly.
+### Phase 2 — Focus
+Focus drive, browser focus metrics, the focus assistant, then live-view autofocus run by the Driver.
 
-### Phase 3 — Converge with Plate-Solving Goal
-Swap the ad-hoc image retrieval in the Plate-Solving goal's Phase 1 prototype over to this Camera device's exposure/`ImageArray` path, so the two goals share one retrieval implementation instead of duplicating it.
+### Phase 3 — Alpaca Camera + Solver
+The `ICameraV3` facade, passing ConformU and NINA/CCDciel/PINS connection tests. Captures feed the on-Pi solver (item 3).
 
-### Phase 4 — Live View / Streaming (Stretch)
-Investigate whether the protocol's video-streaming mode can back a lightweight live-view or MJPEG-style framing feed.
+### Phase 4 — Second Backend
+Add whichever of Polaris / gphoto2 wasn't first, so Polaris and OnStepX rigs get the same Pilot experience.
 
-### Phase 5 — Docs & ConformU Validation
-Add Camera ConformU checks alongside the existing Telescope/Rotator checks already run in the `# General Final Release Checklist`, and document supported features/limitations.
+### Phase 5 — Sky Map, Gallery and Docs
+Live view and captures on the sky map, captures added to the gallery, documentation of supported bodies and lenses, and the release-checklist ConformU entry.
+
 
 ## 5. PHD2 on the Raspberry Pi Zero 2W
 
