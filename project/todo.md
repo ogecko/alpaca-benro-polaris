@@ -158,7 +158,7 @@ The Driver publishes a capabilities record for the connected mount:
 Pilot renders its controls and map overlays from this record instead of branching on Polaris vs OnStepX. One client can then be best-in-class across both families (see GOAL 2).
 
 ### Suggested order
-1. Item 7 Phase 0 prototypes (device performance, data size, controller feel).
+1. GOAL 7 Phase 0 prototypes (device performance, data size, controller feel).
 2. Parity sky map for Polaris users (GOAL 7 Phases 1–3). It is mount-agnostic, so it does not wait for OnStepX.
 3. LX200/OnStepX in the Driver plus the capabilities contract (GOAL 2).
 4. Hinted browser solver and image overlays (GOAL 7 Phase 4, GOAL 3).
