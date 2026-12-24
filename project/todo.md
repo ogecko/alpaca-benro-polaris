@@ -75,6 +75,7 @@ Other apps send commands and trust the mount. Our Driver watches the sky. It pla
 
 - **Versus MLAstro Hub / TRITON:** they're remote controls for the firmware. We add a closed loop the firmware can't run alone: plate-solved alignment with no star naming, sync guiding without a guide camera, measured PEC, and limits and residuals drawn on the sky.
 - **Versus Touch N Stars / NINA:** they automate the imaging session for any mount. We make *this* mount perform and feel effortless, and hand the session to them when needed.
+- **Your sky, your gallery:** finished images return to the sky map, placed exactly where they belong. Pilot becomes a personal atlas of everything you've captured. It helps you curate targets (best version, still to shoot, worth another night) and makes it easy to show off your work.
 - **What makes it work:** a smart box between the mount and every app, and UX designed for one cold, dark night at a time.
 - Tagline candidate: "Point true. Track true. Effortlessly."
 
@@ -135,7 +136,12 @@ The boundary rule: **Pilot owns the mount and the sky. NINA/PINS own the imaging
 3. **Closed loop:** the Driver solves on the Pi and syncs, and Pilot shows the residual on the map. Solved images are placed by their WCS.
 4. **True-roll camera frame and panorama planning on the sky:** the Polaris rotator plus the existing Galactic Panorama workflow.
 5. **Real horizon mask:** a horizon panorama captured with the Polaris camera feeds the Tonight planner's "visible from your yard" and the map's horizon.
-6. **Replay / personal atlas:** solved frames accumulate on the map across sessions, and Replay renders the sky at capture time.
+6. **Personal atlas and gallery:** the night's raw frames *and* the user's final processed images (from PixInsight, Siril and so on) return to the sky map, placed and scaled by plate solve.
+   - **Accumulate:** solved frames and finished images build up across sessions into a personal atlas. Replay renders the sky at capture time.
+   - **Import:** drag in a finished image; Pilot solves it and links it to its target, sessions and raw data (exposure total, filters, dates, equipment).
+   - **Curate:** captured / in progress / wish list per target, the best version picked out, and "worth another night" prompts (more integration, a better season, a mosaic panel missing). These feed the Tonight planner.
+   - **Show off:** zoom from the whole sky into your own image, a gallery view, a shareable page or image card with the image framed on the real sky with its details, and a slideshow or flythrough of your year.
+   - Storage stays on the Driver/Pi or the user's PC. Sharing is opt-in.
 7. **AR pointing on phones:** point the phone, tap, goto (`DeviceOrientationEvent` driving the same view controller).
 8. **Offline-first PWA:** a service worker caches the app and star tiles, so it works with no internet in the field.
 
