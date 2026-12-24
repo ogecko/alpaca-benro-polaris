@@ -2824,7 +2824,14 @@
 <h3 id="a1---is-alpaca-a-device">A1 - Is Alpaca a Device?<a class="headerlink" href="#a1---is-alpaca-a-device" title="Permanent link">&para;</a></h3>
 <p>No. Alpaca is an astronomy standard, a kind of universal language that lets astronomy apps and devices communicate. The <strong>Alpaca Driver</strong> is a Python-based program that acts as a translator between your Benro Polaris and other Alpaca-compatible software.</p>
 <h3 id="a2---runs-on-the-polaris">A2 - Runs on the Polaris?<a class="headerlink" href="#a2---runs-on-the-polaris" title="Permanent link">&para;</a></h3>
-<p>Not currently. The Driver runs on a separate device, like a mini-PC, Laptop, MacBook, Raspberry Pi, or Desktop, that connects to the Polaris via Wi-Fi. This keeps the Polaris firmware untouched while allowing more powerful processing and flexibility.</p>
+<p>Experimentally, yes. Normally the Driver runs on a separate device, like a mini-PC, Laptop, MacBook, Raspberry Pi, or Desktop, that connects to the Polaris via Wi-Fi. This keeps the Polaris firmware untouched while allowing more powerful processing and flexibility.</p>
+<p>The community project <a href="https://github.com/jmtanous/mount-mischief-toolkit-source">Mount Mischief Toolkit</a> offers another option. It's an Android app that installs the Alpaca Driver and Pilot onto the Polaris's own SD card, then starts and monitors it from your phone. It doesn't modify the Polaris firmware.</p>
+<ul>
+<li><strong>Experimental.</strong> It's an early prerelease. Its testing so far covers installing, starting and stopping the Driver, not tracking or pointing accuracy.</li>
+<li><strong>Independent.</strong> It isn't part of the Alpaca Driver project and isn't affiliated with Benro. Use it at your own risk, and ask its author for support.</li>
+<li><strong>Limited processing.</strong> The Polaris has a small ARM processor. For plate solving, autofocus and imaging with NINA, you'll still need a PC or MiniPC.</li>
+</ul>
+<p>For reliable astrophotography, running the Driver on a MiniPC remains the recommended setup.</p>
 <h3 id="a3---on-a-phone-or-ipad">A3 - On a Phone or iPad?<a class="headerlink" href="#a3---on-a-phone-or-ipad" title="Permanent link">&para;</a></h3>
 <p>Not directly. The Driver requires a Python runtime and continuous background processing, something mobile platforms like iOS and Android don’t reliably support due to battery-saving restrictions. Even the current Polaris app struggles with power drain during extended use.</p>
 <p>However, you can still use your phone or tablet to <strong>control</strong> the system remotely:</p>
