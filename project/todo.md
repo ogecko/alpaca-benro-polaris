@@ -69,7 +69,14 @@
 | **Touch N Stars (TNS)** | Anything NINA/PINS drives | Web, Android, iOS (Vue 3 + Capacitor). GPL-3. | Celestia Atlas (MIT; replaced Stellarium Web), offline surveys, horizon/landscape, framing with FOV, rotation, mosaic, and slew-and-centre | A full NINA remote: sequences, autofocus, PHD2, flats, TPPA, meridian flip | Needs NINA (+ Advanced API plugin) or PINS running. Generic mount layer, so it knows nothing about Polaris/OnStepX internals (pointing model, PEC, motor limits). |
 | **NINA / PINS** | ASCOM/Alpaca (+ INDI in PINS) | NINA on Windows. PINS is a Linux/Pi fork of NINA (MPL-2.0) with TNS as its UI. | Framing assistant (NINA), Celestia Atlas via TNS | Imaging automation: sequencing, autofocus, guiding, solving, flats | Treats the mount as a generic ASCOM device. Slow to set up in the field without a laptop. |
 
-**Positioning:** the competitors show where the mount *thinks* it points. Pilot shows where it *actually* points, because the Driver already models pointing error (QUEST), tracking (PID/Kalman), PEC, backlash and sync. A sky map that draws this measured truth, plus the mount's real reach and limits, is something thin clients (Hub, TRITON) and generic clients (TNS/NINA) cannot copy.
+**Positioning (draft, refine as capabilities are proven):** Alpaca Pilot is the easiest way to get sharp, well-framed images from a Benro Polaris or OnStepX mount.
+
+Other apps send commands and trust the mount. Our Driver watches the sky. It plate-solves to build the pointing model automatically, measures drift and periodic error, and keeps correcting all night. It does this whether it controls the motors itself (Polaris) or supervises the mount's own firmware (OnStepX). Pilot then shows that measured truth on a beautiful sky map: where the camera really points, where the mount can reach, and what to do next.
+
+- **Versus MLAstro Hub / TRITON:** they're remote controls for the firmware. We add a closed loop the firmware can't run alone: plate-solved alignment with no star naming, sync guiding without a guide camera, measured PEC, and limits and residuals drawn on the sky.
+- **Versus Touch N Stars / NINA:** they automate the imaging session for any mount. We make *this* mount perform and feel effortless, and hand the session to them when needed.
+- **What makes it work:** a smart box between the mount and every app, and UX designed for one cold, dark night at a time.
+- Tagline candidate: "Point true. Track true. Effortlessly."
 
 ### Strategy: UX as a key differentiator
 The experience is the product. Technical depth (QUEST, PEC, solving) only counts if it feels effortless. Aim for an experience astrophotographers describe as unbelievably easy and delightful, and judge every feature by that.
