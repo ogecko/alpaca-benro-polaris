@@ -53,7 +53,15 @@ The Benro Polaris is unusual: a compact three-axis mount that runs on a photo tr
 No. Alpaca is an astronomy standard, a kind of universal language that lets astronomy apps and devices communicate. The **Alpaca Driver** is a Python-based program that acts as a translator between your Benro Polaris and other Alpaca-compatible software.
 
 ### A2 - Runs on the Polaris?
-Not currently. The Driver runs on a separate device, like a mini-PC, Laptop, MacBook, Raspberry Pi, or Desktop, that connects to the Polaris via Wi-Fi. This keeps the Polaris firmware untouched while allowing more powerful processing and flexibility.
+Experimentally, yes. Normally the Driver runs on a separate device, like a mini-PC, Laptop, MacBook, Raspberry Pi, or Desktop, that connects to the Polaris via Wi-Fi. This keeps the Polaris firmware untouched while allowing more powerful processing and flexibility.
+
+The community project [Mount Mischief Toolkit](https://github.com/jmtanous/mount-mischief-toolkit-source) offers another option. It's an Android app that installs the Alpaca Driver and Pilot onto the Polaris's own SD card, then starts and monitors it from your phone. It doesn't modify the Polaris firmware.
+
+- **Experimental.** It's an early prerelease. Its testing so far covers installing, starting and stopping the Driver, not tracking or pointing accuracy.
+- **Independent.** It isn't part of the Alpaca Driver project and isn't affiliated with Benro. Use it at your own risk, and ask its author for support.
+- **Limited processing.** The Polaris has a small ARM processor. For plate solving, autofocus and imaging with NINA, you'll still need a PC or MiniPC.
+
+For reliable astrophotography, running the Driver on a MiniPC remains the recommended setup.
 
 ### A3 - On a Phone or iPad?
 Not directly. The Driver requires a Python runtime and continuous background processing, something mobile platforms like iOS and Android don’t reliably support due to battery-saving restrictions. Even the current Polaris app struggles with power drain during extended use.
