@@ -137,7 +137,7 @@ The boundary rule: **Pilot owns the mount and the sky. NINA/PINS own the imaging
    - Hub only draws the meridian and limits.
 3. **Closed loop:** the Driver solves on the Pi and syncs, and Pilot shows the residual on the map. Solved images are placed by their WCS.
 4. **True-roll camera frame and panorama planning on the sky:** the Polaris rotator plus the existing Galactic Panorama workflow.
-5. **Real horizon mask:** a horizon panorama captured with the Polaris camera feeds the Tonight planner's "visible from your yard" and the map's horizon.
+5. **Real horizon mask:** a horizon panorama captured with the Polaris camera feeds the Tonight planner's "visible from your yard" and the map's horizon. A 360° camera (GOAL 8) is a quicker single-shot alternative, and can add live obstruction and cloud views.
 6. **Personal atlas and gallery:** the night's raw frames *and* the user's final processed images (from PixInsight, Siril and so on) return to the sky map, placed and scaled by plate solve.
    - **Accumulate:** solved frames and finished images build up across sessions into a personal atlas. Replay renders the sky at capture time.
    - **Import:** drag in a finished image; Pilot solves it and links it to its target, sessions and raw data (exposure total, filters, dates, equipment).
@@ -164,7 +164,7 @@ Pilot renders its controls and map overlays from this record instead of branchin
 4. **Camera live view, settings and focus** (GOAL 4 Phases 1–2).
 5. **Driver-side solver and image overlays** (GOAL 5; GOAL 3 Phase 4).
 6. **Differentiators:** AR, horizon mask, pointing heatmap, gallery and curation.
-7. **Later:** UX rationalisation of the dashboard (GOAL 6, ongoing alongside 3–4), sequencing and mosaics (GOAL 7), client apps (GOAL 8), PHD2 on the Pi (GOAL 9), INDI (GOAL 10).
+7. **Later:** UX rationalisation of the dashboard (GOAL 6, ongoing alongside 3–4), sequencing and mosaics (GOAL 7), 360° sky awareness camera (GOAL 8), client apps (GOAL 9), PHD2 on the Pi (GOAL 10), INDI (GOAL 11).
 
 ## GOAL 1 - Equipment-Based, Multi-Device Architecture (next: SAL-33)
 
@@ -199,7 +199,7 @@ From the outside in:
 
 | Layer | Contains | Rule |
 |---|---|---|
-| **1. Interfaces (inbound)** | Alpaca HTTP and discovery, the Pilot REST/WebSocket API, static web, the Stellarium/SynScan server (today's `stellarium.py`: Stellarium binary protocol + Sky-Watcher SynScan hand-controller protocol), later an LX200 server (GOAL 8) and INDI/MCP | Thin: translates requests into device and service calls. No logic, no state. Alpaca is one way in among several, not the root of the Driver. |
+| **1. Interfaces (inbound)** | Alpaca HTTP and discovery, the Pilot REST/WebSocket API, static web, the Stellarium/SynScan server (today's `stellarium.py`: Stellarium binary protocol + Sky-Watcher SynScan hand-controller protocol), later an LX200 server (GOAL 9) and INDI/MCP | Thin: translates requests into device and service calls. No logic, no state. Alpaca is one way in among several, not the root of the Driver. |
 | **2. Devices** | Generic Alpaca device behaviour (telescope, rotator, later camera/focuser/switch): client-set values, Alpaca rules, action routing (`Pilot:` / equipment actions) | Knows the device interfaces, not equipment internals |
 | **3. Services** | Pointing (the shared pointing layer: frames and alignment corrections for the dashboard), alignment/model fitting, sync guiding, PEC drift, solving (GOAL 5), camera session and focus (GOAL 4), pano/mosaic, planner, gallery, later sequencer (GOAL 7) | Orchestrates. Uses equipment only through device interfaces and correction channels (GOAL 2). |
 | **4. Domain core** | Frames, time, quaternions, orbitals, shared kinematics, model fitting, PEC estimators, solver algorithms | **Pure: no I/O, no asyncio, no clock reads.** Deterministic and unit-testable. |
@@ -237,7 +237,7 @@ driver/
     pilot/         Pilot REST + WebSocket (app_socket, management)
     web/           Static Pilot files (app_web)
     synscan_server/ Stellarium binary + SynScan protocols for Stellarium/Stellarium Plus (stellarium.py)
-    lx200_server/  Future (GOAL 8): plain Meade LX200 served to ASIAIR/PINS etc. May share command
+    lx200_server/  Future (GOAL 9): plain Meade LX200 served to ASIAIR/PINS etc. May share command
                    parsing with equipment/onstepx/comms, but is a separate server-side module.
   devices/         Generic Alpaca devices + the small interfaces equipment implements (layer 2):
                    telescope.py (ITelescopeV3), rotator.py; later camera.py, switch.py, focuser.py
@@ -432,7 +432,7 @@ The Driver has two layers, and they behave differently per mount:
   - A custom OnStepX plugin/binary protocol: needs custom firmware, same objection as depending on patched Polaris firmware.
 - Detect the firmware version and query build capabilities at connect time. Keep a plain Meade LX200 subset as a fallback adapter for other mounts.
 - Transport: USB serial (CP2102) when guiding, TCP over Wi-Fi otherwise (ports 9996–9999), Bluetooth classic serial optional.
-- Do not confuse this with GOAL 8, where the Driver *serves* LX200 to clients.
+- Do not confuse this with GOAL 9, where the Driver *serves* LX200 to clients.
 
 ### Other refinements
 - Introduce a `driver/mount/` abstraction (Polaris controller adapter | OnStepX supervisor adapter | generic LX200) behind the existing Alpaca Telescope/Rotator devices.
@@ -445,7 +445,7 @@ The Driver has two layers, and they behave differently per mount:
   - OnStep PEC record/playback
   - multi-star alignment, plus polar-alignment error readout
   - firmware version display (flashing stays with the vendor web flasher)
-- Keep serving standard Alpaca (and LX200, GOAL 8) to NINA/PINS/ASIAIR, so the Driver sits transparently between the mount and every client.
+- Keep serving standard Alpaca (and LX200, GOAL 9) to NINA/PINS/ASIAIR, so the Driver sits transparently between the mount and every client.
 
 ### Phase 0 — Risk Reduction Prototypes
 - Bench rig: an ESP32 board running OnStepX (no load) to test the protocol before touching a SAL-33.
@@ -854,7 +854,50 @@ Field-test across a full session, handle solve failures (clouds, filters, poor f
 - Guide-camera guiding and filter wheels/focusers: in scope, or still NINA/PINS territory?
 
 
-## GOAL 8 - Extend Client App support beyond Nina, CCDCiel and Stellarium
+## GOAL 8 - 360° Sky Awareness Camera (Insta360 X4) (later)
+
+**Goal:** Add an Insta360 X4 (or similar 360° camera) as a situational-awareness sensor:
+- capture the 360° horizon at the observing site
+- stream live 360° view into the sky map (GOAL 3) to identify obstructions and clouds
+
+It is aligned with tight camera integration (GOAL 4) but separate from it. GOAL 4 is the *imaging* camera; this camera's output feeds the sky map, the planner and sequencing decisions, not the image pipeline.
+
+**Benefits:**
+- A real horizon mask in a single shot.
+- Obstructions and clouds seen in place on the sky map.
+- A "clear-sky" check along the planned target path.
+- Cloud alerts that NINA/PINS and our own sequencer (GOAL 7) can act on.
+
+### Scope
+1. **Horizon capture:** one 360° shot from the mount position, turned into a horizon mask (trees, buildings, roofline). It feeds:
+   - the sky map's horizon
+   - the Tonight planner ("visible from your yard")
+   - warnings such as "target sets behind obstruction at 23:40"
+
+   This is a quicker single-shot alternative to building the horizon mask from a Polaris pano (GOAL 0, differentiator 5).
+2. **Live 360° on the sky map:** the stream projected onto the sky sphere around the observer, registered to true north and level, so obstructions and clouds appear in the real sky.
+3. **Cloud detection:** classify sky vs cloud per region, shown as an overlay and as a clear-sky score along the current or planned target path.
+4. **Expose to other apps:** an Alpaca **SafetyMonitor** and/or **ObservingConditions** device (cloud cover), so NINA, PINS and GOAL 7 can pause or skip on cloud.
+
+### Architecture notes
+- A separate equipment entry (GOAL 1): `equipment/insta360/` with its own `comms/`. It reuses the GOAL 4 Camera API concepts (capabilities, live view pass-through, capture), not the imaging-camera backend.
+- Heavy processing (equirectangular reprojection, cloud classification) runs out of the control loop's process (GOAL 1 runtime rules). Simple reprojection for display can run on the GPU in Pilot.
+- The horizon mask and captured 360° frames are stored through the persistence service with capture time and orientation, so Replay and the planner can use them.
+
+### Phase 0 — Risk Reduction Prototypes
+- **Control interface:** what the X4 exposes for remote capture and live preview (Insta360 SDK access and licence terms, Wi-Fi/HTTP control or not), and whether it runs from a Pi or Mini-PC.
+- **Low-light check:** what the X4 actually sees at night. Can it see stars, moonlit cloud, or cloud under light pollution on a dark site? Live cloud detection may be limited to moonlit or light-polluted skies.
+- **Orientation calibration:** register the 360° frame to true north and level using the sun or moon (daytime), bright stars or planets (night), or the Polaris compass.
+- **Practicalities:** dew, power and mounting for a full night.
+
+### Phases (outline)
+1. Horizon capture → horizon mask on the sky map and in the planner.
+2. Live 360° view registered on the sky map.
+3. Cloud detection overlay and clear-sky score.
+4. Alpaca SafetyMonitor/ObservingConditions device, and integration with GOAL 7 sequencing.
+
+
+## GOAL 9 - Extend Client App support beyond Nina, CCDCiel and Stellarium
 Consider supporting
 * LX200 Protocol - for non Alpaca Clients eg all three Apps below suppport LX200.
 * PINS: Pi N Stars - a modular astrophotography suite for Linux (github.com/nitr57/pins, MPL-2.0), designed to simplify and streamline image acquisition. It is a fork of N.I.N.A. aimed at the Raspberry Pi, with Touch N Stars as its UI. It supports ASCOM Alpaca and INDI and already lists OnStep mounts. Validate the Driver as an Alpaca mount under PINS, and check that TNS's mount, framing and TPPA pages work against it (see GOAL 0 for the complement boundary).
@@ -864,7 +907,7 @@ Consider supporting
 * StellaVita - an intelligent astrophotography controller that seamlessly manages cameras, mounts, focusers, filter wheels, and more
 
 
-## GOAL 9 - PHD2 on the Raspberry Pi Zero 2W
+## GOAL 10 - PHD2 on the Raspberry Pi Zero 2W
 
 **Goal:** Run PHD2 itself on the Pi Zero 2W, using a USB-attached guide scope/camera for pulse-guiding, and have it drive the Driver's existing ASCOM Alpaca `ITelescopeV3.PulseGuide` interface — eliminating the Windows/Mac Mini-PC currently required for the "Pulse Guiding" workflow in `docs/use-pulse-guiding.md`. The main imaging camera stays on the existing Polaris/Alpaca path; only the guiding loop moves onto the Pi.
 
@@ -893,7 +936,7 @@ Package the bridge (and Xvfb) as systemd services alongside `polaris-driver.serv
 Document the required powered USB hub, tested guide camera models, and setup workflow in `docs/install-minipc.md` / `docs/use-pulse-guiding.md` / `docs/install-pi.md`.
 
 
-## GOAL 10 - INDI Support for the Driver
+## GOAL 11 - INDI Support for the Driver
 
 **Goal:** Expose the Driver's existing Telescope/Rotator (and, once far enough along, Camera) control as a proper INDI device, so the broader Linux astronomy ecosystem (KStars/Ekos, INDI-based CCDciel, PHD2-on-Linux) can drive the Benro Polaris the same way Windows users do today via ASCOM/Alpaca — one reusable driver instead of a bespoke bridge per INDI client. This generalizes (and can share prototype work with) the narrow guide-pulse-only INDI bridge sketched under the PHD2 goal above.
 
