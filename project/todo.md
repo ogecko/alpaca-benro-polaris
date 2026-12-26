@@ -174,7 +174,17 @@ Pilot renders its controls and map overlays from this record instead of branchin
 
 ### Principles
 - **User perspective first:** the user's choice of equipment drives everything. The Driver derives which Alpaca devices to expose, with what capabilities and actions; the Pilot shows only the pages and controls that equipment supports.
-- **Three layers, no more:** generic Alpaca devices (one per device type), equipment (what the user owns), and shared code under `equipment/` where several need it. No separate transport or framework layers until a second piece of equipment actually needs them.
+- **Clear layers with one dependency rule:** seven layers, from interfaces at the edge to a pure domain core at the centre, plus cross-cutting platform services (see Layers below). Keep each layer as small as it can be, and don't build framework machinery until a second piece of equipment actually needs it.
+- **Comms separated in every piece of equipment:** each equipment module has a `comms` sub-package that owns talking to the hardware:
+  - transport (TCP, serial, BLE)
+  - connect/reconnect
+  - message framing and parsing
+  - request/response correlation
+  - unsolicited telemetry
+  - typed async command methods
+
+  It knows nothing about Alpaca, control loops or Pilot, and the rest of the equipment calls it only through those typed methods. This is a module boundary inside the equipment, not a shared framework.
+- **Designed for the next developer:** every architecture decision is judged by what a developer must write to add a new piece of equipment (see "Adding new equipment" below).
 - **Composition, not subclassing:** the generic Alpaca `Telescope` holds an equipment-supplied implementation of a small interface. There is no `PolarisTelescope(Telescope)` subclass.
 - **No behaviour change for Polaris users** until the SAL-33 lands; existing configs, NINA sequences and scripts keep working.
 
@@ -184,24 +194,68 @@ Pilot renders its controls and map overlays from this record instead of branchin
 - `config.toml` mixes driver-wide settings with Polaris ones (`polaris_ip_address`, `polaris_port`, `polaris_wifi_password`, BLE, motor/PID/Kalman tuning).
 - `control*.py`, `speed_controller.py`, `kinematics_mac.py`, `ble_service.py`, `join_wifi.py` and `tracking_restore.py` exist because the Polaris has no closed-loop goto/tracking of its own. An OnStepX mount does its own kinematics, tracking, PEC and meridian flips, so most of this stack does not apply to it.
 
+### Layers
+From the outside in:
+
+| Layer | Contains | Rule |
+|---|---|---|
+| **1. Interfaces (inbound)** | Alpaca HTTP and discovery, the Pilot REST/WebSocket API, static web, the LX200/SynScan server (today's `stellarium.py`), later INDI/MCP | Thin: translates requests into device and service calls. No logic, no state. Alpaca is one way in among several, not the root of the Driver. |
+| **2. Devices** | Generic Alpaca device behaviour (telescope, rotator, later camera/focuser/switch): client-set values, Alpaca rules, action routing (`Pilot:` / equipment actions) | Knows the device interfaces, not equipment internals |
+| **3. Services** | Pointing (the shared pointing layer: frames and alignment corrections for the dashboard), alignment/model fitting, sync guiding, PEC drift, solving (GOAL 5), camera session and focus (GOAL 4), pano/mosaic, planner, gallery, later sequencer (GOAL 7) | Orchestrates. Uses equipment only through device interfaces and correction channels (GOAL 2). |
+| **4. Domain core** | Frames, time, quaternions, orbitals, shared kinematics, model fitting, PEC estimators, solver algorithms | **Pure: no I/O, no asyncio, no clock reads.** Deterministic and unit-testable. |
+| **5. State and events** | One observable store for equipment, device and session state (incl. site), an event bus, and the telemetry stream Pilot subscribes to | One owner per piece of state; everything else reads or subscribes. Removes duplicated flags such as `_tracking` vs `_tracking_in_benro`. |
+| **6. Equipment** | `equipment.py` declarations, device implementations (Polaris controller / OnStepX supervisor), capabilities | Reports raw state into the store and acts on commands |
+| **7. Comms** | Transport, framing, protocol and telemetry parsing per equipment (`equipment/<x>/comms/`) | Knows nothing above it |
+
+**Dependency rule:** the domain core sits at the centre and depends on nothing. Each other layer depends only on layers nearer the core. Interfaces (1) and comms (7) are both adapters at the edge. No layer reaches outward.
+
+**Cross-cutting platform services (`platform/`):**
+- **Runtime and scheduling:** asyncio task ownership and priorities. Protect the Polaris 5 Hz control loop from being starved on a Pi Zero 2W: run heavy work (solving, image decoding, live-view processing) in a **separate process**, and keep the control loop on its own task with timing monitoring and late-tick warnings.
+- **Injected clock:** nothing reads `datetime.now()` / `time.time()` directly. This enables Replay at capture time, deterministic tests, the simulator and "time travel" planning.
+- **Config and settings:** schema, defaults, migration and per-equipment sections. Pilot generates its setup forms from the schema.
+- **Persistence:** one storage service with defined formats for alignment models, PEC profiles, images and WCS, gallery and curation, sequences and logs, rather than files written from all over the code.
+- **Diagnostics:** logging and the telemetry recording that feeds the Analyse pages and notebooks.
+- **Security:** today the Driver trusts the local network with no authentication. Once it moves hardware and runs sessions unattended, consider a pairing token for control commands, separate from read-only access.
+- **Simulation and test harness:** fake transports, the simulator equipment, recorded sessions and the injected clock, so every layer can be tested without hardware.
+
+**Pilot mirrors the layers:**
+- API client
+- stores (state)
+- pure `sky/core`
+- feature modules
+- UI components
+
+Messages between Driver and Pilot (status/telemetry, capabilities, WCS, frames) get a shared JSON schema so the two sides stay in step.
+
 ### Proposed structure
 ```
 driver/
-  alpaca/          Alpaca server and plumbing: app_api, app_web, app_socket, discovery,
-                   management, config, log, exceptions, shr
-    devices/       Generic Alpaca devices, each with the small interface an equipment module implements:
+  interfaces/      Inbound adapters (layer 1):
+    alpaca/        Alpaca HTTP + discovery (app_api, discovery_alpaca, discovery_mdns)
+    pilot/         Pilot REST + WebSocket (app_socket, management)
+    web/           Static Pilot files (app_web)
+    lx200_server/  LX200/SynScan for Stellarium/ASIAIR (stellarium.py; GOAL 8)
+  devices/         Generic Alpaca devices + the small interfaces equipment implements (layer 2):
                    telescope.py (ITelescopeV3), rotator.py; later camera.py, switch.py, focuser.py
-  equipment/
-    polaris/       equipment.py (what it provides), the Polaris session (polaris.py, ble_service,
-                   join_wifi), telescope and rotator implementations, control*, speed_controller,
+  services/        Layer 3: pointing, alignment, guiding, pec, solve, camera, focus, pano,
+                   planner, gallery; later sequencer
+  core/            Layer 4 (pure): quaternion, frames, time, shared kinematics, orbitals maths,
+                   model fitting, estimators, solver algorithms
+  state/           Layer 5: store, events, telemetry stream, site
+  equipment/       Layers 6-7:
+    polaris/       equipment.py (what it provides); comms/ (Polaris protocol: transport, framing,
+                   parsing, 517/518 telemetry, response queues, reconnect, ble_service, join_wifi);
+                   core (session state); telescope and rotator implementations, control*, speed_controller,
                    kinematics_mac, tracking_restore, Polaris-only actions and settings
-    onstepx/       Shared OnStepX code: LX200 extended-command client over TCP, USB serial and
-                   Bluetooth, telescope implementation; later focuser/rotator/switch
+    onstepx/       Shared OnStepX code: comms/ (extended LX200 command suite over TCP, USB serial
+                   and Bluetooth, written as the real Driver module from Phase 0), the telescope
+                   implementation as a supervisor adapter (see GOAL 2); later focuser/rotator/switch
     sal33/         equipment.py: SAL-33 over onstepx, with its defaults (ports, rates, limits,
                    load chart) and SAL-33-specific Pilot pages
     simulator/     In-process equipment for tests, ConformU and Pilot development
-  common/          Equipment-agnostic astronomy: quaternion, kinematics (shared parts), orbitals,
-                   catalog, presets, gps_receiver, stellarium/SynScan
+  platform/        Cross-cutting: runtime/tasks, clock, config, persistence, log, exceptions,
+                   security; gps_receiver
+  data/            Catalog, presets (read through services, not imported by core)
 ```
 
 Each `equipment.py` is a short declaration: display name and manufacturer, the Alpaca devices it provides (e.g. Polaris: telescope + rotator; SAL-33: telescope), capabilities (can park, can pulse guide, does its own tracking, ...), the Device Actions it adds, its connection settings, and the Pilot features to show.
@@ -219,31 +273,64 @@ Each `equipment.py` is a short declaration: display name and manufacturer, the A
 - **Who controls the motion (outer vs inner loop):** the Driver owns *where to point and how fast* (coordinate frames, orbitals, model corrections, pano, trajectory); the equipment's firmware owns *making the motors do it* where it can (stepping, limits, meridian flips, cable-snag, park/home, pointing memory, pulse-guide timing). For the Polaris the Driver must do both, so the Kalman/PID/speed-controller inner loop stays in `equipment/polaris`. For OnStepX, offer two modes:
     - **Native (default):** OnStepX does goto, sidereal tracking and guiding; the Driver reads positions back and computes all three frames for the dashboard, so the UI matches the Polaris.
     - **Driver-guided:** for orbitals, satellites and other non-sidereal or frame-specific tracking, the Driver computes the trajectory and streams per-axis rate updates; OnStepX keeps stepping smoothly between updates.
-    Consistent dashboards need consistent telemetry, not the same control loop. Split today's control code accordingly: frames, orbitals, trajectory planning and alignment corrections move to `common/`; Polaris motor estimation and control stay equipment-specific. Use either OnStepX's pointing model or the Driver's alignment correction, not both.
-- **Actions:** generic `Mount:` actions for cross-equipment features (MoveAxis, SlewRelative, Pano, Restart/Stop driver), `Polaris:` for Polaris-only ones, with `Polaris:` aliases for the generic actions kept for one release.
+    Consistent dashboards need consistent telemetry, not the same control loop. Split today's control code accordingly: frames, orbitals, trajectory planning and alignment corrections move to `core/` (pure maths) and `services/` (pointing, alignment); Polaris motor estimation and control stay equipment-specific. Use either OnStepX's pointing model or the Driver's alignment correction, not both.
+- **Actions:** rename all Device Actions to `Pilot:xxxx` (e.g. `Pilot:MoveAxis`, `Pilot:SlewRelative`, `Pilot:Pano`, `Pilot:RestartDriver`), unless an action really is equipment-specific. Those keep an equipment prefix: `Polaris:` (e.g. BLE pairing, worm-profile test, Polaris firmware mode) or `OnStepX:` (e.g. firmware model/PEC table, driver currents).
+  - Default to `Pilot:`. An equipment prefix needs a reason: it only makes sense for that hardware.
+  - Equipment declares which `Pilot:` actions it supports (in `SupportedActions` and the capabilities record), so a generic action can be absent on equipment that can't do it.
+  - Keep `Polaris:` aliases for the renamed actions for one release, so existing NINA scripts and older Pilot builds keep working.
 - **Config migration:** move `polaris_*` keys into a Polaris `[[equipment]]` entry, migrating existing `config.toml` files automatically on first run.
 - **Rotator:** the Polaris rotator is the astro-head roll axis; a SAL-33 has none, so a Rotator device is registered only when the equipment provides one.
 
+### Adding new equipment (developer experience)
+The test of this architecture is how little a developer must write to support a new piece of equipment, and how clearly they're told what that is. Target: a developer adding a new LX200-family mount, or a simple focuser, writes only the items below, with no edits to `interfaces/`, `devices/`, `services/`, `core/`, `state/`, `platform/` or Pilot core.
+
+**What a developer writes:**
+1. **`equipment.py`, a declaration:**
+   - name and manufacturer
+   - the Alpaca devices provided
+   - the capabilities record, including correction channels (GOAL 2)
+   - Device Actions
+   - a connection-settings schema (Pilot renders the setup form from it)
+   - the Pilot features to show
+2. **`comms/`:** the protocol module (transport, framing, typed async commands, telemetry), following the shape of the Polaris and OnStepX comms modules.
+3. **Device implementations:** the small per-device-type interfaces (telescope, rotator, later camera/focuser/switch), mapping interface calls onto comms commands and reporting raw position/state for the shared pointing layer.
+4. **Optional:** a Pilot feature module (`features/<equipment>/`) for equipment-specific pages or widgets, and only if the generic pages built from capabilities aren't enough.
+
+**What the project provides:**
+- **Reference implementations at three sizes:**
+  - `simulator/`: minimal
+  - `onstepx/` + `sal33/`: a supervisor over capable firmware
+  - `polaris/`: a full controller
+- **Shared contract tests** (pytest, parameterised by equipment) that every equipment must pass, using a fake transport, plus ConformU per Alpaca device.
+- **A template/scaffold** for a new equipment module, and a "How to add equipment" developer doc with a worked example (e.g. a thin LX200-variant mount over `onstepx`).
+- **Small, stable, versioned interfaces:** changes to the device interfaces or capability record are deliberate and noted in release notes, so out-of-tree equipment modules don't break silently.
+
+**Phase 0 check:** after the OnStepX comms suite and the Polaris comms split, list what had to be written for each, and simplify the interfaces until the list above is true.
+
 ### Phase 0 — Risk Reduction Prototypes
-- Write a minimal OnStepX LX200 client outside the driver and drive a real SAL-33 over WiFi (port 9999) and USB: connect, read RA/Dec and status, goto, sync, abort, tracking on/off, pulse guide, park. Confirm the extended commands needed against OnStepX docs and the `SAL_XB1` config (see `project/sal-33/`).
+- Write the OnStepX comms suite **as the real Driver module** (`equipment/onstepx/comms/`): async, transport-agnostic (TCP, USB serial, BT), with typed command methods (position, goto, sync, abort, tracking and rate offsets, pulse guide, park/home, limits, model read/write, PEC table) and unit tests against a fake transport and recorded command transcripts. Only the minimal client is separate (e.g. `utility/onstepx_client.py`), a thin CLI that imports the comms module, so nothing from the prototype is thrown away. Use it to drive a real SAL-33 over WiFi (port 9999), USB and BT: connect, read RA/Dec and status, goto, sync, abort, tracking on/off, pulse guide, park. Confirm the extended commands needed against OnStepX docs and the `SAL_XB1` config (see `project/sal-33/`).
 - Check OnStepX's command set for signed, finely adjustable per-axis rates, and measure command latency and position-readback rate over WiFi and USB. On the same night, compare guiding RMS and tracking smoothness for native tracking against Driver-guided rate streaming, to decide where Driver-guided mode is worth offering.
+- Assume following Polaris Advanced Control functionality always enabled (Kalman, Rotator, Slewing, Goto, PID, Orbitals, SCC=SGA, Speed Control). ie dont bother supporting old Polaris firmware controlled slewing, goto and control.
 - Map every `Polaris` call made from `telescope.py`, `rotator.py`, `discovery_alpaca.py` and the socket/status stream, to derive the telescope and rotator interfaces from real usage.
-- Inventory every `Polaris:` action and every Pilot page/store that uses one, and tag each as generic or Polaris-only.
+- Divide polaris.py file into more modular files, grouped by type of function. eg separate alpaca vs polaris comms vs core. **Separate the comms functions first:** move the Polaris protocol into `equipment/polaris/comms/` (connection, framing, message parsing, response queues, 517/518 telemetry, reconnect, BLE/Wi-Fi join) with typed methods, so its shape matches the OnStepX comms suite. The two then become the template for any future equipment's comms.
+- Inventory every `Polaris:` action and every Pilot page/store that uses one, and tag each as generic (becomes `Pilot:`), Polaris-only (stays `Polaris:`) or OnStepX-equivalent (needs an `OnStepX:` or shared `Pilot:` counterpart).
+- **Runtime/process split:** measure the Polaris control-loop timing on a Pi Zero 2W under load (HTTP, WebSocket stream, a solve, image decode), and prototype running heavy work in a separate process so the 5 Hz loop never misses ticks.
+- **Injected clock:** introduce a clock service and route current time reads through it, starting with `polaris.py`/`control*.py`, before files move.
 - Run ConformU against the simulator early, to keep the Alpaca layer honest while it is being moved.
 
 ### Phase 1 — Extract the Polaris Equipment (no behaviour change)
-Create `alpaca/`, `alpaca/devices/`, `common/` and `equipment/polaris/`, move files, and put the Polaris behind the telescope and rotator interfaces. The generic devices talk only to the interfaces. All existing unit tests, ConformU and Pilot flows must pass unchanged. Add the simulator equipment module.
+Create the layer folders (`interfaces/`, `devices/`, `services/`, `core/`, `state/`, `platform/`, `equipment/polaris/`), move files, and put the Polaris behind the telescope and rotator interfaces. The generic devices talk only to the interfaces. All existing unit tests, ConformU and Pilot flows must pass unchanged. Add the simulator equipment module.
 
 #### State split for `polaris.py`
 Two kinds of state live in different places: what the client asked for (targets, rates, guide rates, connected clients) belongs to the Alpaca device; what the hardware is actually doing (position, slewing, tracking, parked) belongs to the equipment, and devices read it through the interface. Devices never keep their own copy of hardware truth (today's duplicated flags, e.g. `_tracking` vs `_tracking_in_benro`, are where sync bugs come from).
 
 | Home | State from `Polaris.__init__` |
 | --- | --- |
-| **Driver-wide site and clock** (`common/`, one per Driver, shared by all equipment) | `_sitelatitude`, `_sitelongitude`, `_siteelevation`, `_sitepressure`, `_observer`, `_siderealtime` |
-| **`alpaca/devices/telescope.py`** (client-set values and Alpaca bookkeeping) | `_targetrightascension`, `_targetdeclination`, `_trackingrate`, `_rightascensionrate`, `_declinationrate`, `_guideraterightascension`, `_guideratedeclination`, `_slewsettletime`, `_focallength`, `_focalratio`, `_aperturediameter`, `_aperturearea`, `_equatorialsystem`, `_alignmentmode`, `_doesrefraction`, `_connections`, `_supportedactions` (generic plus the equipment's) |
-| **`alpaca/devices/rotator.py`** | `_targetpositionangle`, `_rotator_reverse`, and its share of `_connections` |
+| **Driver-wide site and clock** (`state/` for site, `platform/` clock; one per Driver, shared by all equipment) | `_sitelatitude`, `_sitelongitude`, `_siteelevation`, `_sitepressure`, `_observer`, `_siderealtime` |
+| **`devices/telescope.py`** (client-set values and Alpaca bookkeeping) | `_targetrightascension`, `_targetdeclination`, `_trackingrate`, `_rightascensionrate`, `_declinationrate`, `_guideraterightascension`, `_guideratedeclination`, `_slewsettletime`, `_focallength`, `_focalratio`, `_aperturediameter`, `_aperturearea`, `_equatorialsystem`, `_alignmentmode`, `_doesrefraction`, `_connections`, `_supportedactions` (generic plus the equipment's) |
+| **`devices/rotator.py`** | `_targetpositionangle`, `_rotator_reverse`, and its share of `_connections` |
 | **Derived, not stored** | All `_can*` flags, `_axisrates`, `_trackingrates`, `_axis_ASCOM_slewing_rates`: answered from the equipment's capabilities |
-| **Shared pointing layer** (`common/`, computed once per piece of equipment, read by telescope, rotator and the Pilot dashboard) | `_rightascension`, `_declination`, `_altitude`, `_azimuth`, `_roll`, `_rotation`, `_parallactic_angle`, `_position_angle`, the `_p_*` predicted values, `_history`, and the alignment corrections `_aim_*`, `_adj_*`, `_adj_sync_*`, `_N_point_alignment_results` |
+| **Shared pointing layer** (`services/pointing` using `core/`; computed once per piece of equipment, read by telescope, rotator and the Pilot dashboard) | `_rightascension`, `_declination`, `_altitude`, `_azimuth`, `_roll`, `_rotation`, `_parallactic_angle`, `_position_angle`, the `_p_*` predicted values, `_history`, and the alignment corrections `_aim_*`, `_adj_*`, `_adj_sync_*`, `_N_point_alignment_results` |
 | **Equipment state, exposed through the interface** | `_connected`, `_connecting`, `_tracking`, `_slewing`, `_gotoing`, `_rotating`, `_atpark`, `_athome`, `_sideofpier`, `_ispulseguiding`, and the completion events `_goto_complete_event`, `_rotate_complete_event`, `_slew_complete_event` |
 | **`equipment/polaris/` only** | Comms: `_reader`, `_writer`, `_response_queues`, `_polaris_msg_re`, `_polaris_mode`, `_polaris_L_bracket`, 517/518 message timing, `_reconnect_now`, `_ble`, `_network_*`. Device info: `_battery_*`, `_polaris_*_ver`, `_compassed`, `_aligned`, `_aligning`, `_tracking_in_benro`, `_eq_mode_live`. Motor estimation and control: `_q1`, `_motorQ_state`, `_cameraQ_pv`, `_zeta_*`, `_theta_*`, `_alpha_state`, `_omega_*`, `_lota_meas`, `_kf`, `_pid`, `_speed_v2`, `_motors`, `_cm`, `_sm`, worm test state, `_restore_checked` |
 
@@ -258,7 +345,7 @@ Introduce `[[equipment]]` config with migration from today's `config.toml`, equi
 Implement `equipment/onstepx` (TCP, USB serial and Bluetooth; Bluetooth is Android-only on the mount side) and `equipment/sal33`. Pass ConformU, then test with NINA, PHD2 and Stellarium/SynScan.
 
 ### Phase 4 — Pilot Generalisation
-Equipment picker in Setup, per-equipment Connect flow (Polaris BLE/hotspot vs SAL-33 WiFi/USB), generic `Mount:` actions with `Polaris:` aliases, and SAL-33 pages (firmware version, driver currents, home/park, slew limits, load chart).
+Equipment picker in Setup, per-equipment Connect flow (Polaris BLE/hotspot vs SAL-33 WiFi/USB), generic `Pilot:` actions (with `Polaris:` aliases for one release) plus `OnStepX:` actions where needed, and SAL-33 pages (firmware version, driver currents, home/park, slew limits, load chart).
 
 ### Phase 5 — Several Pieces of Equipment at Once
 Run more than one piece of equipment concurrently (two mounts, or a mount plus a camera or switch), each with its own devices, lifecycle and status. This is the base for Goal 4 (Camera), Goal 8 (INDI) and future switch/focuser support.
@@ -275,7 +362,7 @@ Keep one repo and **rename it at the v3 release** (when SAL-33 support ships), r
 - [ ] **Kickstarter:** campaigns can't be renamed; post an update announcing v3, the new name and SAL-33 support, with links to the new docs.
 - [ ] **Discord:** optionally rename the server; add per-equipment channels (`#polaris`, `#sal-33`).
 - [ ] **Cloudy Nights:** announce in the official SAL-33 thread (MLAstro is active there; this replaces their closed-source ASCOM driver).
-- [ ] **Names inside the software:** rename over a release with backwards-compatible aliases, not on rename day: Pi service `polaris-driver.service`, Windows install folder, Docker image names, `ap.local` mDNS name, `Polaris:` actions. Alpaca device names shown in NINA become per equipment under this goal anyway.
+- [ ] **Names inside the software:** rename over a release with backwards-compatible aliases, not on rename day: Pi service `polaris-driver.service`, Windows install folder, Docker image names, `ap.local` mDNS name. (Actions move to `Pilot:` under this goal; see Design decisions.) Alpaca device names shown in NINA become per equipment under this goal anyway.
 
 ### Open Questions
 - Final project name (see Project Rename and Launch): "Alpaca Pilot" or another?
@@ -283,7 +370,7 @@ Keep one repo and **rename it at the v3 release** (when SAL-33 support ships), r
 - Which existing driver-side features (pano, orbital tracking, alignment model, backlash) should be offered on OnStepX equipment, and which defer to the mount firmware? Phase 0's native vs Driver-guided comparison should settle most of this.
 
 
-## GOAL 2 - Extend Driver support neyond Polaris mounts (eg OnStepX, LX200)
+## GOAL 2 - Extend Driver support beyond Polaris mounts (eg OnStepX, LX200)
 
 **Goal:** Refactor the driver architecture to support multi-protocol mount communication, moving beyond the current Polaris-only implementation.
 
