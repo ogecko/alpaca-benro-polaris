@@ -668,6 +668,14 @@ Pilot must match it, then exceed it with the sky map, focus metrics and autofocu
 - **Capture/download:** single shots, sequences and bulb. Results go to the solver (GOAL 5) and to the gallery (GOAL 0, differentiator 6).
 - **Alpaca `ICameraV3`:** a facade over the same API (Connected, CameraState, StartExposure, ImageReady, ImageArray, Gain/ISO, exposure). Run ConformU against it.
 
+### Camera command model: mirror the Polaris protocol
+The Polaris already has a remote protocol for a camera it drives through gphoto. The Driver's camera command set mirrors the **request/response commands the Polaris uses**, so the Driver talks to a locally tethered camera (gphoto2 on the Pi/Mini-PC) the same way it talks to a camera proxied through the Polaris.
+- **One command vocabulary:** setting names, value lists, capture, live view, file listing and download follow the Polaris commands and replies. Because the Polaris itself sits on gphoto, its settings should map closely onto gphoto2 config keys.
+- **Polaris backend** = a near 1:1 pass-through of those commands over the Benro protocol (inside `equipment/polaris/comms/`).
+- **Local gphoto2 backend** = a small local "Polaris-style" camera service implementing the same commands on top of libgphoto2.
+- **Above both,** the typed Camera API stays the same for Pilot, services and the Alpaca `ICameraV3` facade. Both backends pass one shared camera contract test suite (GOAL 1 contract tests).
+- Mirror the *semantics and naming*, not wire-level quirks. Where the Polaris protocol is limited or awkward, extend the shared command set cleanly; the Polaris backend then reports the extension as unsupported in its capabilities.
+
 ### Backends
 1. **Polaris / Benro protocol:** the camera on the Polaris. Builds on the protocol seen in `polaris.py`:
    - the `_polaris_mode` switch (Photo/Pano/Focus/Timelapse/HDR/Astro/Video)
@@ -694,6 +702,7 @@ Pilot must match it, then exceed it with the sky map, focus metrics and autofocu
 
 ### Phase 0 — Risk Reduction Prototypes
 - **Benro app benchmark:** measure the app's live view latency, frame rate and resolution, and list the camera settings it exposes, per body tested.
+- **Camera command map:** document every Polaris camera request/response (settings get/set, value lists, capture, live view, file list/download), and map each one to its gphoto2 config key or action. This becomes the shared camera command set for both backends.
 - **Polaris protocol:** identify the live view and camera-settings messages the Benro app uses (packet capture, plus the Ghidra work). Confirm we can get frames, get/set exposure settings, trigger capture and download files. The whole Polaris backend depends on this.
 - **gphoto2 on a Pi Zero 2W:** live view frame rate and CPU load on Canon, Nikon and Sony bodies, with the single USB port shared with the Wi-Fi adapter. Also compare against a Pi 4/5 and a Mini-PC.
 - **Focus drive:** which bodies and lenses accept step-by-step focus commands, and how repeatable the steps are.
