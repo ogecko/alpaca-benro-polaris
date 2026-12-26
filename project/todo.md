@@ -199,13 +199,15 @@ From the outside in:
 
 | Layer | Contains | Rule |
 |---|---|---|
-| **1. Interfaces (inbound)** | Alpaca HTTP and discovery, the Pilot REST/WebSocket API, static web, the LX200/SynScan server (today's `stellarium.py`), later INDI/MCP | Thin: translates requests into device and service calls. No logic, no state. Alpaca is one way in among several, not the root of the Driver. |
+| **1. Interfaces (inbound)** | Alpaca HTTP and discovery, the Pilot REST/WebSocket API, static web, the Stellarium/SynScan server (today's `stellarium.py`: Stellarium binary protocol + Sky-Watcher SynScan hand-controller protocol), later an LX200 server (GOAL 8) and INDI/MCP | Thin: translates requests into device and service calls. No logic, no state. Alpaca is one way in among several, not the root of the Driver. |
 | **2. Devices** | Generic Alpaca device behaviour (telescope, rotator, later camera/focuser/switch): client-set values, Alpaca rules, action routing (`Pilot:` / equipment actions) | Knows the device interfaces, not equipment internals |
 | **3. Services** | Pointing (the shared pointing layer: frames and alignment corrections for the dashboard), alignment/model fitting, sync guiding, PEC drift, solving (GOAL 5), camera session and focus (GOAL 4), pano/mosaic, planner, gallery, later sequencer (GOAL 7) | Orchestrates. Uses equipment only through device interfaces and correction channels (GOAL 2). |
 | **4. Domain core** | Frames, time, quaternions, orbitals, shared kinematics, model fitting, PEC estimators, solver algorithms | **Pure: no I/O, no asyncio, no clock reads.** Deterministic and unit-testable. |
 | **5. State and events** | One observable store for equipment, device and session state (incl. site), an event bus, and the telemetry stream Pilot subscribes to | One owner per piece of state; everything else reads or subscribes. Removes duplicated flags such as `_tracking` vs `_tracking_in_benro`. |
 | **6. Equipment** | `equipment.py` declarations, device implementations (Polaris controller / OnStepX supervisor), capabilities | Reports raw state into the store and acts on commands |
 | **7. Comms** | Transport, framing, protocol and telemetry parsing per equipment (`equipment/<x>/comms/`) | Knows nothing above it |
+
+**Protocol directions:** the Driver *serves* Stellarium/SynScan (and later LX200) to apps through `interfaces/`, but is a *client* of OnStepX's extended LX200 through `equipment/onstepx/comms/`. These are different protocols in opposite directions and are kept apart.
 
 **Dependency rule:** the domain core sits at the centre and depends on nothing. Each other layer depends only on layers nearer the core. Interfaces (1) and comms (7) are both adapters at the edge. No layer reaches outward.
 
@@ -234,7 +236,9 @@ driver/
     alpaca/        Alpaca HTTP + discovery (app_api, discovery_alpaca, discovery_mdns)
     pilot/         Pilot REST + WebSocket (app_socket, management)
     web/           Static Pilot files (app_web)
-    lx200_server/  LX200/SynScan for Stellarium/ASIAIR (stellarium.py; GOAL 8)
+    synscan_server/ Stellarium binary + SynScan protocols for Stellarium/Stellarium Plus (stellarium.py)
+    lx200_server/  Future (GOAL 8): plain Meade LX200 served to ASIAIR/PINS etc. May share command
+                   parsing with equipment/onstepx/comms, but is a separate server-side module.
   devices/         Generic Alpaca devices + the small interfaces equipment implements (layer 2):
                    telescope.py (ITelescopeV3), rotator.py; later camera.py, switch.py, focuser.py
   services/        Layer 3: pointing, alignment, guiding, pec, solve, camera, focus, pano,
