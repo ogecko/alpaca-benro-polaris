@@ -67,6 +67,7 @@
 | **MLAstro Hub** | MLAstro OnStepX (SAL-33 etc.) | Windows, iOS, Android | Embedded Stellarium Web, enhanced with meridian and mount-limit overlays. Very good. | Polished sky map and dashboard. Vendor-backed. | Thin client to OnStepX. No pointing model, plate solving, camera or image overlay. Web flasher is separate. |
 | **TRITON GOTO** | OnStep / OnStepX only | Windows (.NET 4.8), iOS, Android. Free. | Built-in chart: tap-to-goto, search, target panel, altitude curve, time travel (goto locked when not "now") | "Tonight" planner, catalogs (Messier/NGC/IC/Caldwell/H400/Collinder), smart polar alignment from OnStep's multi-star error, in-house ASCOM driver, pulse calculator for DIY mounts | No plate solving, camera, image overlay, macOS/Linux/web or documented offline mode |
 | **Touch N Stars (TNS)** | Anything NINA/PINS drives | Web, Android, iOS (Vue 3 + Capacitor). GPL-3. | Celestia Atlas (MIT; replaced Stellarium Web), offline surveys, horizon/landscape, framing with FOV, rotation, mosaic, and slew-and-centre | A full NINA remote: sequences, autofocus, PHD2, flats, TPPA, meridian flip | Needs NINA (+ Advanced API plugin) or PINS running. Generic mount layer, so it knows nothing about Polaris/OnStepX internals (pointing model, PEC, motor limits). |
+| **SkySafari 8 Pro** | SynScan, LX200, Alpaca and others | iOS, Android, macOS | Mature planetarium. Plate-solves imported and Alpaca-camera images on the phone (about ≤2° by default, wider with optional data) and places them on the chart. | Polished chart, huge catalogs, phone solving | Generic mount client: no pointing model, sync guiding, mount limits or camera control. Some users report solving failures. |
 | **NINA / PINS** | ASCOM/Alpaca (+ INDI in PINS) | NINA on Windows. PINS is a Linux/Pi fork of NINA (MPL-2.0) with TNS as its UI. | Framing assistant (NINA), Celestia Atlas via TNS | Imaging automation: sequencing, autofocus, guiding, solving, flats | Treats the mount as a generic ASCOM device. Slow to set up in the field without a laptop. |
 
 **Positioning (draft, refine as capabilities are proven):** Alpaca Pilot is the easiest way to get sharp, well-framed images from a Benro Polaris or OnStepX mount.
@@ -473,7 +474,7 @@ The Driver has two layers, and they behave differently per mount:
 **Plate-Solving**
 - Solving is done on the Driver side, not in the browser (see GOAL 5, "Architecture decision"). Sync guiding must keep running with no client connected. Providers: the on-Pi hinted solver (plan of record) or external NINA/ASTAP/PINS syncs. Firmware-side solving (OpenPolaris) is watched, not depended on.
 - The map *displays* every solve: the image placed by its WCS, the solved centre versus the mount's belief, and the residual vector. This holds whichever provider produced it.
-- Browser solving is optional and later. It covers only images that never pass through the Driver (imported FITS/JPEG for Replay).
+- Browser solving covers portable rigs with no Pi/Mini-PC (portable MPA and Slew & Center) and imported images for Replay. It uses the same solver core as the Driver (GOAL 5, "one solver, two hosts").
 - Positions are correct for the date shown (precession/nutation, proper motion to epoch). For Replay, that is the image's capture time.
 
 **View / Camera**
@@ -561,7 +562,11 @@ The Driver has two layers, and they behave differently per mount:
   This needs only the render catalog, not a pattern database. It is cheap enough for the Pi Zero 2W, and runs in the Driver (GOAL 5, provider 2).
 - **Blind fallback.** When there is no hint, or the hint is wrong (after a sync failure or an unknown image), fall back to a tetra3-style pattern database built by the same `utility/` pipeline from the same stars. Size it to the FOV range of cameras used with the Polaris. It lives on the Driver's storage, and the browser never needs it.
 - **Star detection** (background estimation, peak finding, centroiding) runs natively on the Pi (numpy, or Rust if numpy is too slow).
-- **Solver language.** The solver is Driver-side, so a single Python/numpy implementation is enough at first. A Rust core (PyO3 for the Driver) is only worth it if Pi Zero 2W timing demands it. A WASM build for browser solving of imported images is a later, optional extra from the same core.
+- **Solver language.** Both the Driver (sync guiding) and the browser (portable MPA) need to solve, so write the core once in **Rust**:
+  - PyO3 for the Driver
+  - WASM for Pilot
+
+  This avoids maintaining a Python solver and a TS solver in parallel. A Python prototype is still fine for Phase 0 algorithm work, but the production core is Rust.
 - **Solution feeds everything.** Every Driver-side solve, from any provider, writes its WCS onto the image record (Replay placement) and feeds the same sync path as external ASCOM plate-solve syncs (`control.py`). The Driver pushes it to Pilot over the existing WebSocket stream for display.
 - **Map as test harness.** The PSF star renderer can generate synthetic frames with known WCS, noise and seeing for solver unit tests. Real-image validation (GOAL 5, Phase 0) still applies.
 
@@ -608,6 +613,7 @@ The Driver has two layers, and they behave differently per mount:
 - Data size: build the G < 11 merge once. Measure tile sizes, completeness against Pilot's named stars, and how good the colours are.
 - Controller feel: a standalone prototype of the quaternion + spring + momentum controller with transitions, compared side by side against color-sense before any overlays are built.
 - Precision: confirm arcsecond placement at 0.5° FOV against a known plate-solved image.
+- Hinted solve, phone: build the same core to WASM and solve the same frame in a Web Worker on a mid-range phone. Measure time, memory and bundle size.
 - Hinted solve: a Python prototype on the Pi Zero 2W that solves a real Polaris/NINA frame from the mag ≤ 11 tiles given a 2° pointing hint. Measure time and memory alongside the running Driver, and compare its WCS with ASTAP on the same frame.
 - Licence check: confirm the licences of Celestia Atlas, Stellarium constellation lines, the Milky Way texture and Gaia attribution.
 
@@ -630,7 +636,7 @@ Embed as the Atlas / Live / Replay backdrop from GOAL 6. Replay renders the sky 
 - The draft said "mag -11". This plan assumes the intended faint limit is **+11**, since the brightest star (Sirius) is about −1.5. Confirm, and decide whether 11 is still right on phones given the download size.
 - Should the Topocentric view draw a horizon or ground, and apply refraction near the horizon?
 - Where does the image WCS come from before the Driver-side solver lands: mount pointing plus rotator only, or NINA/ASTAP syncs?
-- Is a Rust toolchain acceptable in the build (Pi arm64 wheels), or should the solver stay pure Python/numpy? (Browser/WASM is no longer a driver of this decision.)
+- Rust toolchain in the build (arm64/x86 wheels plus WASM): this is the cost of one shared solver core. Confirm CI can build both targets, and the WASM bundle size and load time on a phone.
 - Is hinted-only solving enough, or is blind solving needed from day one? This decides whether the pattern database is needed early.
 - Build our own renderer, or build on Celestia Atlas (MIT, used by Touch N Stars)? Decide after Phase 0.
 
@@ -666,7 +672,7 @@ Pilot must match it, then exceed it with the sky map, focus metrics and autofocu
 - **Live view:** JPEG frames passed straight through to Pilot over the existing WebSocket (no decode on the Pi), with variable resolution/frame rate and the body's magnified live view (5×/10×) for focus.
 - **Focus drive:** step the lens near/far by small, medium or large steps where supported (e.g. Canon manual focus drive via gphoto2).
 - **Capture/download:** single shots, sequences and bulb. Results go to the solver (GOAL 5) and to the gallery (GOAL 0, differentiator 6).
-- **Alpaca `ICameraV3`:** a facade over the same API (Connected, CameraState, StartExposure, ImageReady, ImageArray, Gain/ISO, exposure). Run ConformU against it.
+- **Alpaca `ICameraV3`:** a facade over the same API (Connected, CameraState, StartExposure, ImageReady, ImageArray, Gain/ISO, exposure). Run ConformU against it. This also lets SkySafari 8 Pro pull frames from the Polaris camera through Alpaca, solve them on the phone and sync back. That is cheap interop for portable users.
 
 ### Camera command model: mirror the Polaris protocol
 The Polaris already has a remote protocol for a camera it drives through gphoto. The Driver's camera command set mirrors the **request/response commands the Polaris uses**, so the Driver talks to a locally tethered camera (gphoto2 on the Pi/Mini-PC) the same way it talks to a camera proxied through the Polaris.
@@ -738,7 +744,23 @@ Live view and captures on the sky map, captures added to the gallery, documentat
   1. **On-Pi hinted solver** (this item, Phases 1–3): **the plan of record.** It works on stock Polaris firmware and with non-Polaris cameras. Hinted solving using the Driver's own pointing, scale and roll is cheap enough for a Pi Zero 2W. Blind solving (tetra3/cedar style) is the fallback.
   2. **External solves** (existing): NINA/ASTAP/PINS solve and call Alpaca Sync. Keep this working unchanged.
   3. **Watch only, no dependency:** Ian Morgan's benro-polaris-firmware-patcher / OpenPolaris is adding Astrometry.net solving inside patched Polaris firmware. Issue #366 proposes a Polaris protocol command for an external Alpaca driver to trigger a solve and read RA/Dec/PA (draft PR #367). Related issues: #43, #225 (solver choice), #246 (solve in EXIF), #329 (apply solve as alignment). We don't depend on it or design around it. It needs patched firmware and is still unreleased work. The provider abstraction leaves room to add an adapter later if it matures and users adopt it. Meanwhile, compare notes on solver choice and Polaris image characteristics.
-- Pilot only *displays* solve results (reticles, residuals, image placement on the sky map). Browser-side solving is optional and limited to images that never pass through the Driver (imported FITS/JPEGs for Replay). It is not needed for the first releases.
+- Pilot *displays* every solve result (reticles, residuals, image placement on the sky map), whichever side produced it.
+- **Portable solving in the browser (a real use case):** in a portable rig, the phone does the solving. Examples: the Polaris plus a phone, or the Driver running on the Polaris itself via the Mount Mischief Toolkit, with no Mini-PC or Pi. A phone has far more CPU than the Polaris or a Pi Zero 2W.
+  - **Flow:** Pilot fetches the frame (GOAL 4 camera backend) → solves in a Web Worker → sends the result to the Driver as a sync. It enters the same `control.py` sync path, so it becomes a QUEST/MAC point.
+  - **Scope:** portable MPA, Slew & Center, and imported images for Replay/gallery.
+  - **Not covered:** sync guiding still needs the Driver-side solver, because it must run with no phone connected.
+  - SkySafari 8 Pro already plate-solves imported and Alpaca-camera images on the phone, so this is expected, not exotic. Users report doing MPA this way with the Toolkit.
+- **No duplicated work: one solver, two hosts.** The solver is written once as a portable core and built twice:
+  - a Python extension for the Driver (PyO3; arm64/x86 wheels)
+  - WASM in a Web Worker for Pilot
+
+  Shared across both hosts:
+  - **Algorithms:** star detection/centroiding, hinted matching, blind fallback and WCS fit, all in the one core.
+  - **Catalog:** the same HEALPix star tiles the sky map streams (GOAL 3). The Driver reads them from disk; the browser has usually loaded them already.
+  - **Interfaces:** one JSON schema for solve requests (image or centroids, hint, scale, roll) and results (WCS, quality, provenance, timestamp), used by both hosts and by the sync endpoint.
+  - **Tests:** one test suite and set of reference frames (synthetic frames from the sky-map PSF renderer plus real Polaris/NINA frames), run against both builds.
+
+  The only host-specific code is thin glue: fetching the image, calling the core, and posting the sync.
 - **Do better than reuse alone:** the Driver knows the pointing hint to within about 1°, plus the focal length and the rotator angle. Pass these as hints to the solver to cut solve time and failures. Then fuse the solve into QUEST, rather than applying a raw sync. Solving alone is not where we differentiate. Using the result well is.
 
 ### Phase 0 — Risk Reduction Prototypes
