@@ -119,7 +119,7 @@ The boundary rule: **Pilot owns the mount and the sky. NINA/PINS own the imaging
 |---|---|---|
 | Mount control, goto/sync, limits, park/home, tracking, PEC, backlash, pointing model | **Driver + Pilot** | Mount-specific depth that NINA/TNS cannot offer |
 | Sky map, target selection, framing, panorama planning, Tonight planning | **Pilot** | NINA/TNS keep their own generic framing; Pilot's version is mount-aware |
-| Quick plate-solve + sync for pointing refinement (no laptop) | **Driver + Pilot** | On-Pi hinted solver in the Driver, so sync guiding runs with no client connected (GOAL 5). Pilot displays the results (GOAL 3). |
+| Quick plate-solve + sync for pointing refinement (no laptop) | **Driver + Pilot** | One shared solver core on two hosts (GOAL 5): the Driver (sync guiding, no client needed) and the browser (portable rigs without a Pi). Pilot displays all results (GOAL 3). |
 | Polaris onboard camera as an Alpaca camera | **Driver** | Exposed to NINA/PINS too (GOAL 4) |
 | Sequencing, autofocus, filter wheels, flats, dithering, long autoguiding sessions | **NINA / PINS** (for now) | Pilot shows status at most for now. A later goal (GOAL 7) may take over sequencing and mosaics once the mount and camera are both ours. |
 | Phone/tablet remote for NINA sessions | **TNS** | Make the Driver a first-class mount in TNS/PINS. Don't compete with it. |
@@ -136,7 +136,7 @@ The boundary rule: **Pilot owns the mount and the sky. NINA/PINS own the imaging
    - A preview of the slew path before goto, with limit and cable-wrap checks.
    - A heatmap of QUEST/sync residuals showing where to add sync points.
    - Hub only draws the meridian and limits.
-3. **Closed loop:** the Driver solves on the Pi and syncs, and Pilot shows the residual on the map. Solved images are placed by their WCS.
+3. **Closed loop:** solve (on the Driver, or in the browser for portable rigs) and sync; Pilot shows the residual on the map. Solved images are placed by their WCS.
 4. **True-roll camera frame and panorama planning on the sky:** the Polaris rotator plus the existing Galactic Panorama workflow.
 5. **Real horizon mask:** a horizon panorama captured with the Polaris camera feeds the Tonight planner's "visible from your yard" and the map's horizon. A 360° camera (GOAL 8) is a quicker single-shot alternative, and can add live obstruction and cloud views.
 6. **Personal atlas and gallery:** the night's raw frames *and* the user's final processed images (from PixInsight, Siril and so on) return to the sky map, placed and scaled by plate solve.
@@ -145,33 +145,99 @@ The boundary rule: **Pilot owns the mount and the sky. NINA/PINS own the imaging
    - **Curate:** captured / in progress / wish list per target, the best version picked out, and "worth another night" prompts (more integration, a better season, a mosaic panel missing). These feed the Tonight planner.
    - **Show off:** zoom from the whole sky into your own image, a gallery view, a shareable page or image card with the image framed on the real sky with its details, and a slideshow or flythrough of your year.
    - Storage stays on the Driver/Pi or the user's PC. Sharing is opt-in.
-6a. **Tight camera integration:** live view, full exposure/lens control and fast live-view autofocus (GOAL 4). The Benro app is the benchmark to beat.
-7. **AR pointing on phones:** point the phone, tap, goto (`DeviceOrientationEvent` driving the same view controller).
-8. **Offline-first PWA:** a service worker caches the app and star tiles, so it works with no internet in the field.
+7. **Tight camera integration:** live view, full exposure/lens control and fast live-view autofocus (GOAL 4). The Benro app is the benchmark to beat.
+8. **AR pointing on phones:** point the phone, tap, goto (`DeviceOrientationEvent` driving the same view controller).
+9. **Offline-first PWA:** a service worker caches the app and star tiles, so it works with no internet in the field.
 
-### Mount capabilities contract
-The Driver publishes a capabilities record for the connected mount:
-- geometry (EQ / alt-az)
-- limits, park/home, meridian flip
-- PEC type, rotator, camera
-- alignment model (QUEST vs OnStep native)
+### Capabilities contract
+Pilot renders its controls and map overlays from a capabilities record published by each piece of equipment, instead of branching on Polaris vs OnStepX. One client can then be best-in-class across mount families. **Defined once in GOAL 1 ("Capabilities contract").** GOAL 2 adds the OnStepX correction channels.
 
-Pilot renders its controls and map overlays from this record instead of branching on Polaris vs OnStepX. One client can then be best-in-class across both families (see GOAL 2).
+### Suggested order (first steps)
+1. **Close planning:** consistency pass (done Dec 2026) and the risk register below. Release scope stays adaptive (see Release approach).
+2. **Make the Polaris code safe to refactor, with no behaviour change** (GOAL 1 Phase 0):
+   - an injected clock
+   - split the comms functions out of `polaris.py`
+   - map every `Polaris` call
+   - inventory the `Polaris:` actions
+   - rationalise the test suite (see Test strategy)
+   - keep tests and ConformU passing at each step
+3. **OnStepX comms suite** as the real module plus its thin CLI client (GOAL 2 Phase 0): prove it on the ESP32 bench rig, then the SAL-33 (connect, read, goto, sync, park), and measure latency and rate offsets.
+4. **Explore in parallel** (independent of steps 2–3):
+   - the sky map Phase 0 (GOAL 3: controller feel, device performance, data size)
+   - the camera Phase 0 (GOAL 4: Benro app benchmark, Polaris live-view protocol, gphoto2 on the Pi)
+   - the design system (GOAL 6)
+5. **GOAL 1 Phase 1:** extract the Polaris into the equipment structure, using the two comms suites as templates. Then GOAL 1 Phases 2–4 and GOAL 2's SAL-33 equipment: **the SAL-33 working with Pilot.**
+6. **Parity sky map** for both mounts (GOAL 3 Phases 1–3), with limits and flip overlays from the capabilities contract.
+7. **Camera live view, settings and focus** (GOAL 4 Phases 1–2).
+8. **Solver on both hosts and image overlays** (GOAL 5; GOAL 3 Phase 4).
+9. **Differentiators:** AR, horizon mask, pointing heatmap, gallery and curation.
+10. **Later:** dashboard rationalisation (GOAL 6, alongside 6–7), sequencing and mosaics (GOAL 7), 360° camera (GOAL 8), client apps (GOAL 9), PHD2 on the Pi (GOAL 10), INDI (GOAL 11).
 
-### Suggested order
-1. **Get the SAL-33 working with Pilot:** the equipment-based architecture (GOAL 1) and the OnStepX supervisor adapter with the capabilities contract (GOAL 2). Start with the GOAL 2 Phase 0 bench tests.
-2. **Explore in parallel:** the sky map Phase 0 prototypes (GOAL 3: device performance, data size, controller feel) and the camera Phase 0 (GOAL 4: Benro app benchmark, Polaris live view protocol, gphoto2 on the Pi).
-3. **Parity sky map** for both mounts (GOAL 3 Phases 1–3), including limits and flip overlays from the capabilities contract.
-4. **Camera live view, settings and focus** (GOAL 4 Phases 1–2).
-5. **Driver-side solver and image overlays** (GOAL 5; GOAL 3 Phase 4).
-6. **Differentiators:** AR, horizon mask, pointing heatmap, gallery and curation.
-7. **Later:** UX rationalisation of the dashboard (GOAL 6, ongoing alongside 3–4), sequencing and mosaics (GOAL 7), 360° sky awareness camera (GOAL 8), client apps (GOAL 9), PHD2 on the Pi (GOAL 10), INDI (GOAL 11).
+### Release approach
+- **v3.0 via a new Kickstarter** (see GOAL 1 "Project Rename and Launch"). The distribution model stays backer-based, so the "next developer" in GOAL 1 means the project team, contributors and backers who build equipment modules. Revisit if the licence model changes.
+- **Scope is adaptive:** what ships in v3.0 depends on progress through the goals. The minimum credible v3.0 is GOALs 1 and 2 (the SAL-33 working with Pilot, Polaris unchanged). Sky map, camera and solving join as they mature. Decide at each milestone rather than up front.
+- **Testing and feedback:** jdm is the initial tester across all equipment. Discord testers are brought in per goal as each reaches beta.
+- **Partnerships:** review later. A Benro partnership has been sought many times without success, so plan to work without one. An MLAstro relationship is still to be explored.
+
+### Hosting targets
+| Host | Driver | Control loop | Solving | Notes |
+|---|---|---|---|---|
+| **On the Polaris** (Mount Mischief Toolkit, experimental) | Yes | Polaris controller | Browser (phone) | Weakest CPU; portable rig with no extra box |
+| **Pi Zero 2W** | Yes | Polaris controller / OnStepX supervisor | Driver (hinted) or browser | The default smart box; ~416 MB usable RAM; single USB port shared with Wi-Fi |
+| **Pi 4/5** | Yes | Both | Driver (hinted + blind) | Needed for USB-tethered cameras and live view at high frame rates |
+| **Mini-PC (x86)** | Yes | Both | Driver (full) | Alongside NINA |
+| **Phone/tablet** | No (Pilot only) | – | Browser (portable MPA) | All rendering; portable solving |
+
+- **Build targets:** Python on arm64 and x86; Rust solver wheels for arm64 and x86, plus WASM.
+- **Feature availability per host** is reported through capabilities, so Pilot hides what a host can't do.
+
+### Safety
+- **Expose the mount's own safety parameters in Pilot,** rather than invent new ones: OnStepX horizon/overhead limits, meridian limits, axis limits, park/home and auto-flip (GOAL 2), and the Polaris motor angle limits. Show them as overlays on the sky map (differentiator 2).
+- **Driver writes to firmware are deliberate:** model coefficients, PEC table, limits and backlash. Each write is:
+  - validated against firmware bounds
+  - read back to confirm
+  - logged
+  - reversible (save the previous value)
+- Never loosen a safety limit silently. Changes to limits need an explicit user action in Pilot.
+- Respect the firmware's limits in all Driver-originated moves (gotos, pano, orbitals, sequencer), and show the slew path before goto (differentiator 2).
+- Heed vendor warnings, e.g. the SAL-33 unbraked-motor risk after firmware flashing, in docs and Pilot prompts.
+
+### Test strategy
+- **Rationalise the test suite** as part of GOAL 1 Phase 0. Today there are driver unit tests, ConformU runs and analysis notebooks, and Pilot has **no tests**.
+- **Layers:**
+  1. Pure unit tests for `core/`, deterministic with the injected clock.
+  2. Comms tests against fake transports and recorded sessions.
+  3. Shared equipment contract tests (GOAL 1), run against the simulator and each equipment module.
+  4. ConformU per Alpaca device.
+  5. Pilot: vitest for stores and `sky/core`, plus a few end-to-end flows against the simulator.
+  6. **Hardware-in-the-loop sessions** on real equipment (Polaris, SAL-33, ESP32 bench rig, cameras), scripted and logged so results are comparable between releases.
+- **CI runs layers 1–5;** layer 6 runs before each release and each goal milestone.
+- **The release checklist** references the rationalised suite.
+
+### Risk register
+| # | Risk | Impact | Likelihood | Mitigation | Goal |
+|---|---|---|---|---|---|
+| R1 | Polaris refactor breaks tracking/PID behaviour for existing users | High | Medium | No-behaviour-change Phase 1; contract tests, ConformU and HIL sessions green at every step; injected clock first | 1 |
+| R2 | OnStepX rate offsets don't apply smoothly, weakening sync guiding/PEC drift | High | Medium | GOAL 2 Phase 0 on bench and SAL-33; fall back to pulses | 2 |
+| R3 | Wi-Fi latency too high for guiding on OnStepX | Medium | Medium | USB for guiding; measure in Phase 0 | 2 |
+| R4 | Polaris camera/live-view protocol can't be fully reverse-engineered | High | Medium | Benro app benchmark + Ghidra work early; gphoto2 tethered backend as alternative | 4 |
+| R5 | Pi Zero 2W too weak for control loop + solving + live view together | High | Medium | Separate process for heavy work; browser solving; recommend Pi 4/5 for cameras | 1, 4, 5 |
+| R6 | Sky map not smooth on older phones/tablets | Medium | Medium | GOAL 3 Phase 0 device check; WebGL2 fallback; magnitude limits by device | 3 |
+| R7 | Rust toolchain/WASM adds build complexity | Medium | Medium | Python prototype first; CI for both targets; bundle-size check | 5 |
+| R8 | Driver writes to OnStepX firmware cause unsafe motion or a bad model | High | Low | Validate, read back, log, reversible; never loosen limits silently (Safety) | 2 |
+| R9 | Scope too large for the team | Medium | High | Iterative goals with Phase 0 gates; adaptive v3.0 scope; defer later goals | All |
+| R10 | Competitors (Hub, SkySafari, TNS) close the gap | Medium | Medium | Focus on mount truth, camera integration and UX; review the landscape at each milestone | 0 |
+| R11 | Licence restrictions limit community growth and third-party equipment modules | Medium | Medium | Revisit at v3 Kickstarter; keep interfaces clean so the model can change | 0, 1 |
+| R12 | Gaia/constellation/texture data licences unsuitable | Low | Low | GOAL 3 Phase 0 licence check | 3 |
+| R13 | Vendor SDK/gphoto2 licence incompatible with distribution | Medium | Low | Licence check in GOAL 4 Phase 0; use command-line tools if needed | 4 |
+
+Review the register at each goal milestone.
 
 ## GOAL 1 - Equipment-Based, Multi-Device Architecture (next: SAL-33)
 
-**Goal:** Refactor the Alpaca Driver and Alpaca Pilot so the Benro Polaris becomes one supported piece of equipment among several, with the MLAstro SAL-33 as the second. The user chooses the equipment they own, and the Alpaca devices, features and Pilot pages they get follow from that equipment. This is the structural work that Goal 2 (LX200/OnStepX protocol support) depends on, and it leaves room for other Alpaca device types (rotators, cameras, switches, focusers) without over-engineering for them now. Placeholder docs for the SAL-33 are in `project/sal-33/` (user manual, forum notes, pin map).
+**Goal:** Refactor the Alpaca Driver and Alpaca Pilot so the Benro Polaris becomes one supported piece of equipment among several, with the MLAstro SAL-33 as the second. The user chooses the equipment they own, and the Alpaca devices, features and Pilot pages they get follow from that equipment. This is the structural work that GOAL 2 (OnStepX support) depends on, and it leaves room for other Alpaca device types (rotators, cameras, switches, focusers) without over-engineering for them now. Placeholder docs for the SAL-33 are in `project/sal-33/` (user manual, forum notes, pin map).
 
-**Benefits:** One driver and one Pilot for several pieces of equipment, so SAL-33 support doesn't mean a fork. Users never configure device types or device numbers: they add "Benro Polaris" or "MLAstro SAL-33" and get the right devices and pages. Similar mounts (WD-20E, FG-17, AM5N) become thin equipment entries over shared OnStepX code. Sets up Goals 4 (Camera) and 8 (INDI) to sit on generic device interfaces rather than Polaris internals.
+**Benefits:** One driver and one Pilot for several pieces of equipment, so SAL-33 support doesn't mean a fork. Users never configure device types or device numbers: they add "Benro Polaris" or "MLAstro SAL-33" and get the right devices and pages. Similar mounts (WD-20E, FG-17, AM5N) become thin equipment entries over shared OnStepX code. Sets up GOALs 4 (Camera), 8 (360° camera) and 11 (INDI) to sit on generic device interfaces rather than Polaris internals.
 
 ### Principles
 - **User perspective first:** the user's choice of equipment drives everything. The Driver derives which Alpaca devices to expose, with what capabilities and actions; the Pilot shows only the pages and controls that equipment supports.
@@ -263,6 +329,20 @@ driver/
   data/            Catalog, presets (read through services, not imported by core)
 ```
 
+### Capabilities contract
+The single definition, used by Pilot (controls, pages, sky-map overlays), by services (choice of correction channel) and by Alpaca (`Can*` flags, `SupportedActions`). Each piece of equipment publishes:
+- **geometry:** EQ / alt-az / three-axis head
+- **devices provided:** telescope, rotator, camera, etc.
+- **limits:** axis, horizon, overhead, meridian; park/home; meridian flip; pier side
+- **motion:** tracking rates, slew rates, pulse guiding, who closes the loop (controller vs supervisor)
+- **alignment model:** QUEST/MAC, or the firmware's native model
+- **PEC type**
+- **correction channels:** model write, sync, rate offsets, pulses, PEC table, backlash
+- **safety parameters:** exposed read-only or editable, see GOAL 0 Safety
+- **supported `Pilot:` and equipment-specific actions**
+
+The record is versioned (see "Adding new equipment").
+
 Each `equipment.py` is a short declaration: display name and manufacturer, the Alpaca devices it provides (e.g. Polaris: telescope + rotator; SAL-33: telescope), capabilities (can park, can pulse guide, does its own tracking, ...), the Device Actions it adds, its connection settings, and the Pilot features to show.
 
 ### How the user sees it
@@ -275,9 +355,10 @@ Each `equipment.py` is a short declaration: display name and manufacturer, the A
 - **Several pieces of equipment at once:** the model allows it (Alpaca supports `/api/v1/telescope/0`, `/1`, ...), but decide whether v3.0 ships one piece of equipment at a time and adds concurrent equipment in v3.x.
 - **Interface size:** keep each device interface to what the generic Alpaca device actually calls (goto, sync, abort, tracking and rates, pulse guide, park/home, axis rates, position for the status stream), derived from today's usage rather than designed up front.
 - **Connection ownership:** each piece of equipment owns its connection; its Alpaca devices share it. It connects when its first device connects and disconnects after the last.
-- **Who controls the motion (outer vs inner loop):** the Driver owns *where to point and how fast* (coordinate frames, orbitals, model corrections, pano, trajectory); the equipment's firmware owns *making the motors do it* where it can (stepping, limits, meridian flips, cable-snag, park/home, pointing memory, pulse-guide timing). For the Polaris the Driver must do both, so the Kalman/PID/speed-controller inner loop stays in `equipment/polaris`. For OnStepX, offer two modes:
-    - **Native (default):** OnStepX does goto, sidereal tracking and guiding; the Driver reads positions back and computes all three frames for the dashboard, so the UI matches the Polaris.
-    - **Driver-guided:** for orbitals, satellites and other non-sidereal or frame-specific tracking, the Driver computes the trajectory and streams per-axis rate updates; OnStepX keeps stepping smoothly between updates.
+- **Who controls the motion (outer vs inner loop):** the Driver owns *where to point and how fast* (coordinate frames, orbitals, model corrections, pano, trajectory); the equipment's firmware owns *making the motors do it* where it can (stepping, limits, meridian flips, cable-snag, park/home, pointing memory, pulse-guide timing). For the Polaris the Driver must do both, so the Kalman/PID/speed-controller inner loop stays in `equipment/polaris`. For OnStepX the Driver is a **supervisor** (GOAL 2):
+    - OnStepX does goto, tracking and guiding. The Driver reads positions back and computes all three frames for the dashboard, so the UI matches the Polaris.
+    - It pushes corrections through the firmware's correction channels (model, sync, rate offsets, pulses, PEC table).
+    - A faster rate-offset refresh (about 1 Hz) for orbitals and satellites is the only near-real-time case, and is deferred.
     Consistent dashboards need consistent telemetry, not the same control loop. Split today's control code accordingly: frames, orbitals, trajectory planning and alignment corrections move to `core/` (pure maths) and `services/` (pointing, alignment); Polaris motor estimation and control stay equipment-specific. Use either OnStepX's pointing model or the Driver's alignment correction, not both.
 - **Actions:** rename all Device Actions to `Pilot:xxxx` (e.g. `Pilot:MoveAxis`, `Pilot:SlewRelative`, `Pilot:Pano`, `Pilot:RestartDriver`), unless an action really is equipment-specific. Those keep an equipment prefix: `Polaris:` (e.g. BLE pairing, worm-profile test, Polaris firmware mode) or `OnStepX:` (e.g. firmware model/PEC table, driver currents).
   - Default to `Pilot:`. An equipment prefix needs a reason: it only makes sense for that hardware.
@@ -313,8 +394,7 @@ The test of this architecture is how little a developer must write to support a 
 **Phase 0 check:** after the OnStepX comms suite and the Polaris comms split, list what had to be written for each, and simplify the interfaces until the list above is true.
 
 ### Phase 0 — Risk Reduction Prototypes
-- Write the OnStepX comms suite **as the real Driver module** (`equipment/onstepx/comms/`): async, transport-agnostic (TCP, USB serial, BT), with typed command methods (position, goto, sync, abort, tracking and rate offsets, pulse guide, park/home, limits, model read/write, PEC table) and unit tests against a fake transport and recorded command transcripts. Only the minimal client is separate (e.g. `utility/onstepx_client.py`), a thin CLI that imports the comms module, so nothing from the prototype is thrown away. Use it to drive a real SAL-33 over WiFi (port 9999), USB and BT: connect, read RA/Dec and status, goto, sync, abort, tracking on/off, pulse guide, park. Confirm the extended commands needed against OnStepX docs and the `SAL_XB1` config (see `project/sal-33/`).
-- Check OnStepX's command set for signed, finely adjustable per-axis rates, and measure command latency and position-readback rate over WiFi and USB. On the same night, compare guiding RMS and tracking smoothness for native tracking against Driver-guided rate streaming, to decide where Driver-guided mode is worth offering.
+- OnStepX comms suite and SAL-33 protocol tests: see GOAL 2 Phase 0 (all OnStepX work lives in GOAL 2).
 - Assume following Polaris Advanced Control functionality always enabled (Kalman, Rotator, Slewing, Goto, PID, Orbitals, SCC=SGA, Speed Control). ie dont bother supporting old Polaris firmware controlled slewing, goto and control.
 - Map every `Polaris` call made from `telescope.py`, `rotator.py`, `discovery_alpaca.py` and the socket/status stream, to derive the telescope and rotator interfaces from real usage.
 - Divide polaris.py file into more modular files, grouped by type of function. eg separate alpaca vs polaris comms vs core. **Separate the comms functions first:** move the Polaris protocol into `equipment/polaris/comms/` (connection, framing, message parsing, response queues, 517/518 telemetry, reconnect, BLE/Wi-Fi join) with typed methods, so its shape matches the OnStepX comms suite. The two then become the template for any future equipment's comms.
@@ -353,7 +433,7 @@ Implement `equipment/onstepx` (TCP, USB serial and Bluetooth; Bluetooth is Andro
 Equipment picker in Setup, per-equipment Connect flow (Polaris BLE/hotspot vs SAL-33 WiFi/USB), generic `Pilot:` actions (with `Polaris:` aliases for one release) plus `OnStepX:` actions where needed, and SAL-33 pages (firmware version, driver currents, home/park, slew limits, load chart).
 
 ### Phase 5 — Several Pieces of Equipment at Once
-Run more than one piece of equipment concurrently (two mounts, or a mount plus a camera or switch), each with its own devices, lifecycle and status. This is the base for Goal 4 (Camera), Goal 8 (INDI) and future switch/focuser support.
+Run more than one piece of equipment concurrently (two mounts, or a mount plus a camera or switch), each with its own devices, lifecycle and status. This is the base for GOAL 4 (Camera), GOAL 8 (360° camera), GOAL 11 (INDI) and future switch/focuser support.
 
 ### Phase 6 — Docs, Packaging and Release
 Per-equipment setup docs (move the SAL-33 placeholder docs from `project/sal-33/` into `docs/`), optional dependency groups, installer and Pi image options, and release checklist updates (ConformU per equipment).
@@ -372,14 +452,17 @@ Keep one repo and **rename it at the v3 release** (when SAL-33 support ships), r
 ### Open Questions
 - Final project name (see Project Rename and Launch): "Alpaca Pilot" or another?
 - One piece of equipment at a time in v3.0 with concurrent equipment in v3.x, or concurrent from the start?
-- Which existing driver-side features (pano, orbital tracking, alignment model, backlash) should be offered on OnStepX equipment, and which defer to the mount firmware? Phase 0's native vs Driver-guided comparison should settle most of this.
+- Which existing driver-side features apply to OnStepX is answered by GOAL 2's feature mapping table. Its Phase 0 risks (rate offsets, model limits, latency, PEC phase) confirm it on hardware.
 
 
-## GOAL 2 - Extend Driver support beyond Polaris mounts (eg OnStepX, LX200)
+## GOAL 2 - OnStepX Support (SAL-33 first)
 
-**Goal:** Refactor the driver architecture to support multi-protocol mount communication, moving beyond the current Polaris-only implementation.
+**Goal:** Add OnStepX mounts, starting with the MLAstro SAL-33, as equipment in the GOAL 1 architecture (`equipment/onstepx/` + `equipment/sal33/`).
+- The Driver acts as a **supervisor** over OnStepX's own closed-loop control.
+- It talks to the mount through OnStepX's extended LX200 command set over USB, Wi-Fi and Bluetooth.
+- This replaces the closed-source, Windows-only OnStepX ASCOM driver with a cross-platform Alpaca driver plus Pilot.
 
-The initial phase will focus on implementing the extended Meade LX200 protocol over USB, Bluetooth, and Wi-Fi. This will establish native support for the SAL-33 (an OnStepX-based harmonic mount). As part of this refactor, the closed-source OnStepX ASCOM driver will be replaced with a pure, cross-platform Alpaca driver.
+GOAL 1 owns the architecture; this goal owns everything OnStepX-specific.
 
 **Benefits:** Universal Mount Compatibility. Enables Alpaca Pilot to control a broad range of mounts that support the extended LX200-compatible harmonic mounts (e.g., SAL-33, WD-20E, FG-17, AM5N, and others). 
 
@@ -398,7 +481,7 @@ The Driver has two layers, and they behave differently per mount:
 - **Actuation layer (per-mount adapter):**
   - **Polaris = controller.** The Polaris firmware is the weak link, so the Driver must close the loop itself: the 5 Hz PID, Kalman filter, coordinated speed control, synchronous control, motion planner and backlash take-up. Unchanged.
   - **OnStepX = supervisor.** OnStepX already closes the loop at step level (µs timing) with its own goto, tracking, pointing model, backlash, PEC and limits. The Driver does **not** run a control loop for it. It measures (plate solves, guiding residuals, axis read-back) and pushes corrections into the firmware's own mechanisms every few seconds to minutes. Nothing timing-critical runs on the Pi/Mini-PC, so a Pi Zero 2W is enough. If the Pi drops out, the mount keeps tracking with the last model and offsets.
-- The mount adapter declares its **correction channels** in the capabilities contract (GOAL 0). The estimation layer picks a channel and never talks protocol directly. OnStepX channels:
+- The mount adapter declares its **correction channels** in the capabilities contract (GOAL 1). The estimation layer picks a channel and never talks protocol directly. OnStepX channels:
   - pointing-model upload or coefficient write
   - sync
   - per-axis tracking-rate offsets
@@ -436,8 +519,8 @@ The Driver has two layers, and they behave differently per mount:
 - Do not confuse this with GOAL 9, where the Driver *serves* LX200 to clients.
 
 ### Other refinements
-- Introduce a `driver/mount/` abstraction (Polaris controller adapter | OnStepX supervisor adapter | generic LX200) behind the existing Alpaca Telescope/Rotator devices.
-- Publish the **mount capabilities contract** (GOAL 0), including correction channels, so Pilot adapts its controls and sky-map overlays per mount.
+- Implement as GOAL 1 equipment modules: `equipment/onstepx/` (comms + supervisor adapter), `equipment/sal33/` (defaults and pages), and later a thin generic-LX200 fallback module.
+- Publish the **capabilities contract** (GOAL 1), including correction channels, so Pilot adapts its controls and sky-map overlays per mount.
 - Feature parity with MLAstro Hub / TRITON, so OnStepX owners lose nothing by switching:
   - site, time and location checks
   - axis, horizon and meridian limits, with overlays on the sky map
@@ -449,6 +532,8 @@ The Driver has two layers, and they behave differently per mount:
 - Keep serving standard Alpaca (and LX200, GOAL 9) to NINA/PINS/ASIAIR, so the Driver sits transparently between the mount and every client.
 
 ### Phase 0 — Risk Reduction Prototypes
+- Write the OnStepX comms suite **as the real Driver module** (`equipment/onstepx/comms/`): async, transport-agnostic (TCP, USB serial, BT), with typed command methods (position, goto, sync, abort, tracking and rate offsets, pulse guide, park/home, limits, model read/write, PEC table) and unit tests against a fake transport and recorded command transcripts. Only the minimal client is separate (e.g. `utility/onstepx_client.py`), a thin CLI that imports the comms module, so nothing from the prototype is thrown away. Use it to drive a real SAL-33 over WiFi (port 9999), USB and BT: connect, read RA/Dec and status, goto, sync, abort, tracking on/off, pulse guide, park. Confirm the extended commands needed against OnStepX docs and the `SAL_XB1` config (see `project/sal-33/`).
+- Check OnStepX's command set for signed, finely adjustable per-axis rates, and measure command latency and position-readback rate over WiFi and USB. On the same night, compare guiding RMS and tracking smoothness for native tracking against Driver-guided rate streaming, to decide where Driver-guided mode is worth offering.
 - Bench rig: an ESP32 board running OnStepX (no load) to test the protocol before touching a SAL-33.
 - Rate offsets: confirm `:SXTR`/`:SXTD` apply smoothly and continuously, and how they interact with compensated/dual-axis tracking (`:To#`/`:T2#`). The firmware code that applies them has not been read yet.
 - Model: find `ALIGN_MAX_NUM_STARS` in typical builds and the coefficient bounds (`Align.bounds.h`). Check that a Driver-fitted model written via `:SX0n` matches one fitted by the firmware from the same uploaded star pairs.
@@ -472,7 +557,11 @@ The Driver has two layers, and they behave differently per mount:
 - The star data is also the reference catalog for the on-Pi solver (GOAL 5): one build pipeline and one source of truth for both drawing and solving.
 
 **Plate-Solving**
-- Solving is done on the Driver side, not in the browser (see GOAL 5, "Architecture decision"). Sync guiding must keep running with no client connected. Providers: the on-Pi hinted solver (plan of record) or external NINA/ASTAP/PINS syncs. Firmware-side solving (OpenPolaris) is watched, not depended on.
+- Solving runs on **two hosts from one shared core** (GOAL 5, "one solver, two hosts"):
+  - The Driver solves for sync guiding and anything that must run with no client connected.
+  - The browser solves in portable rigs with no Pi/Mini-PC, and for imported images.
+  - External NINA/ASTAP/PINS syncs continue to work.
+  - Firmware-side solving (OpenPolaris) is watched, not depended on.
 - The map *displays* every solve: the image placed by its WCS, the solved centre versus the mount's belief, and the residual vector. This holds whichever provider produced it.
 - Browser solving covers portable rigs with no Pi/Mini-PC (portable MPA and Slew & Center) and imported images for Replay. It uses the same solver core as the Driver (GOAL 5, "one solver, two hosts").
 - Positions are correct for the date shown (precession/nutation, proper motion to epoch). For Replay, that is the image's capture time.
@@ -502,7 +591,7 @@ The Driver has two layers, and they behave differently per mount:
 
 **Non-functional**
 - Runs on the devices people use for Pilot (Windows/Mac browsers, iPad, Android tablets and phones) at 60 fps.
-- The Pi Zero 2W only serves static files. All computation happens in the browser.
+- **Rendering** happens entirely in the browser; the Driver only serves the static star tiles. (Solving is the exception: it runs on the Driver or in the browser; see GOAL 5.)
 - The first view loads fast: bright stars appear immediately. Fainter stars stream in for the region in view first, then the surroundings, then along the direction of motion.
 
 ### Potential Architecture
@@ -559,9 +648,9 @@ The Driver has two layers, and they behave differently per mount:
   3. Match them to detected centroids with triangle/quad hashing and a small search over roll and offset.
   4. Least-squares fit a WCS (centre, PA, scale, optional SIP distortion), then verify.
 
-  This needs only the render catalog, not a pattern database. It is cheap enough for the Pi Zero 2W, and runs in the Driver (GOAL 5, provider 2).
-- **Blind fallback.** When there is no hint, or the hint is wrong (after a sync failure or an unknown image), fall back to a tetra3-style pattern database built by the same `utility/` pipeline from the same stars. Size it to the FOV range of cameras used with the Polaris. It lives on the Driver's storage, and the browser never needs it.
-- **Star detection** (background estimation, peak finding, centroiding) runs natively on the Pi (numpy, or Rust if numpy is too slow).
+  This needs only the render catalog, not a pattern database. It is cheap enough for the Pi Zero 2W, and runs on either host (GOAL 5).
+- **Blind fallback.** When there is no hint, or the hint is wrong (after a sync failure or an unknown image), fall back to a tetra3-style pattern database built by the same `utility/` pipeline from the same stars. Size it to the FOV range of cameras used with the Polaris. It lives on the Driver's storage. The browser downloads it only if portable blind solving is needed, and caches it.
+- **Star detection** (background estimation, peak finding, centroiding) is part of the shared Rust solver core, so the Driver and the browser use the same code.
 - **Solver language.** Both the Driver (sync guiding) and the browser (portable MPA) need to solve, so write the core once in **Rust**:
   - PyO3 for the Driver
   - WASM for Pilot
@@ -589,7 +678,7 @@ The Driver has two layers, and they behave differently per mount:
   - Gaia (attribution)
   - Celestia Atlas (MIT; Touch N Stars' renderer) is worth evaluating as a base or reference before building our own. Confirm its licence and how well it fits gnomonic precision, mount overlays and WebGPU.
 - **Beat Hub's map on mount truth, not on prettiness alone.** Hub = Stellarium Web + meridian + limits. Beyond that, Pilot adds:
-  - limits and flip zones driven by the capabilities contract (GOAL 0)
+  - limits and flip zones driven by the capabilities contract (GOAL 1)
   - zenith keyhole and field-rotation rate for alt-az
   - a slew-path preview with limit and cable-wrap checks before goto
   - a heatmap of QUEST/sync residuals
@@ -731,13 +820,13 @@ Add whichever of Polaris / gphoto2 wasn't first, so Polaris and OnStepX rigs get
 Live view and captures on the sky map, captures added to the gallery, documentation of supported bodies and lenses, and the release-checklist ConformU entry.
 
 
-## GOAL 5 - Plate-Solving on the Raspberry Pi Zero 2W
+## GOAL 5 - Plate-Solving (Driver and Browser)
 
-**Goal:** Retrieve an image directly from the Benro Polaris's own camera (over the existing BLE/Wifi protocol already used for FILE/STORAGE queries in `polaris.py`), plate-solve it locally on the Pi Zero 2W, and feed the result into the Driver's existing "Plate Solved/ASCOM" sync/correction pipeline in `control.py` (see `driver/control.py:1873`). End state: on-demand and periodic plate-solve/sync entirely on-Pi, no laptop, NINA, or ASTAP required for basic pointing refinement.
+**Goal:** Take a frame from the camera through the GOAL 4 Camera API (Polaris camera or a tethered camera), plate-solve it with one shared solver core on the Driver (Pi/Mini-PC/Polaris-hosted) or in the browser (portable rigs), and feed the result into the Driver's existing "Plate Solved/ASCOM" sync/correction pipeline in `control.py` (see `driver/control.py:1873`). End state: on-demand and periodic plate-solve/sync with no laptop, NINA or ASTAP. Periodic sync guiding runs on the Driver; portable MPA can run in the phone's browser.
 
 **Benefits:** Accurate GOTO centering and drift-free tracking straight out of the Polaris itself — no laptop, NINA, or ASTAP required for a fully self-contained rig.
 
-### Architecture decision: solve in the Driver, not the client (Dec 2026)
+### Architecture decision: the Driver is authoritative; the browser is the portable host (Dec 2026)
 - Sync guiding is a closed loop: capture, solve, sync, repeat every few minutes. It must keep running with no client connected (phone asleep, browser closed). So the **authoritative solver lives on the Driver side**, never only in Pilot.
 - Images originate at the Polaris camera and reach the Pi over Wi-Fi anyway. Solving there avoids a second hop of full-size images to the phone.
 - The Driver gets a **solver-provider abstraction**. Every provider returns the same result: WCS (centre, PA, scale), quality, provenance and timestamp. Each result feeds the existing sync path in `control.py`:
@@ -784,6 +873,9 @@ Field-test across a full session, handle solve failures (clouds, filters, poor f
 
 
 ## GOAL 6 - UX Rationalisation
+
+**Timing:** not "later" as a whole. The **design system** (visual language, night palette, type, spacing, components, motion) and the **workflow model** (setup → … → pack up) start in parallel with the first sky-map and camera prototypes, because GOAL 0 requires the design system before the sky-map UI. The dashboard rationalisation below follows as the sky map (GOAL 3) and camera (GOAL 4) land.
+
 ### Connect
 ### Dashboard
 * Multiple Views of sky map     - Main Camera, Guide Camera, Whole Sky Camera, Mount Camera, Target
