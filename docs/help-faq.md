@@ -8,6 +8,8 @@ The Benro Polaris is unusual: a compact three-axis mount that runs on a photo tr
 **Reasons to choose a Polaris**
 
 - **Very compact and portable.** It's small and light, with no counterweight or wedge, so it's easy to carry to a dark site or travel with.
+- **Built-in battery.** The Polaris has an internal rechargeable battery that runs the mount for a night's imaging, so it doesn't need an external power source or a power cable to the mount. It charges over USB, and can also run from a USB power bank if needed. You'll still need power for your camera and MiniPC.
+- **Cabling through the head.** The USB-C charging port is on the base, so a power cable doesn't move with the mount. The main body has its own USB-C port for camera data, cabled through the head, so the camera connects close to where it sits. This keeps cables short and less likely to snag or tug as the axes turn.
 - **Excellent build quality.** The mount is solidly made and well finished, and feels like a premium product.
 - **Strong payload for its weight.** Benro rates it at 7 kg. Camera, lens and accessories up to about 4.4 kg have been tested with good tracking (see [B5 - Heaviest Load?](#b5---heaviest-load)).
 - **Hands-free alignment.** Multi-point alignment measures how the mount is set up, then levels it and corrects for polar, boresight and cone error. There's no wedge to adjust by hand for polar alignment (see [Multi-Point Alignment](./initial-setup.md#multi-point-alignment)). Equatorial mounts can be polar aligned hands-free too, by adding a Robotic Polar Alignment (RPA) unit, but this adds cost and weight.
@@ -38,6 +40,7 @@ The Benro Polaris is unusual: a compact three-axis mount that runs on a photo tr
 | **Best for** | One portable mount for photography and astrophotography | Wide-field astro and astro landscapes on a budget | Dedicated deep-sky imaging with heavier gear | Easy deep-sky viewing and imaging with little setup |
 | **Payload** | Cameras, lenses and small telescopes, up to about 4-5 kg in practice | Cameras and short to medium lenses, with a counterweight for heavier ones | Heavier telescopes and accessories | Built-in telescope and camera only |
 | **Mount weight** | About 1.5 kg, rated for 7 kg | About 1.7 kg, rated for about 5 kg | About 3.5-5 kg, rated for 7.5-13 kg without counterweight | About 2.5-3 kg, including the telescope and camera |
+| **Power** | Internal rechargeable battery, so no external power source needed. Charges over USB | Usually an internal battery or AA batteries | Usually needs an external 12 V supply, such as a power station or battery | Internal rechargeable battery |
 | **Weight to carry** | Very light, on a photo tripod | Very light, on a photo tripod, plus a counterweight for heavier lenses | Heavier, and usually needs a sturdy astro tripod | Light, all in one unit |
 | **Equipment choice** | Your own cameras, lenses, focusers and guide scopes | Your own cameras and lenses | Your own telescopes, cameras and accessories | Fixed: can't change the lens, camera or focal length |
 | **Software** | Open: Alpaca Driver with NINA, PHD2, Stellarium and more | None needed: no goto, so you find and frame targets by hand | Open: usually ASCOM, INDI or ASIAIR | Mainly the maker's own app. Some, such as the Seestar, also support ASCOM Alpaca for NINA |
