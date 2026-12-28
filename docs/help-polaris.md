@@ -37,11 +37,11 @@ This is no longer a limitation. The Alpaca Driver can serve as a proxy for the P
 ## B5 - Battery Won't Charge
 The Polaris may have a design flaw that causes it to reject high-speed or smart chargers when the battery is in a low 1% state. It requires a slow, steady 5V source to restore sufficient power for the charging circuit to work correctly. Once it gets past that initial threshold, you can switch to a faster charger if needed. To fix the issue:
 
-- Use a basic 5V 2.4A charger or an old battery pack via USB-A.
-- Avoid smart or high-speed USB-C PD chargers initially.
-- Let it charge without interruptions.
-- Once it’s above 10–20%, you can switch to your usual power source.
-
+- Use a wall charger or power bank rated 5V 2.4A, with a USB-A to USB-C cable.
+- Don't rely on a USB Port from a MiniPC or power-hub to charge the Polaris.
+- Let it charge without interruption, overnight if necessary.
+- Only use smart or high-speed USB-C PD chargers when charge levels are above 10-20%.
+- Chargers use the USB data pins to tell the Polaris how much current it can draw. Computer and hub USB ports, and some cables and USB meters, don't signal this, so they only give about 0.5–0.9A. That isn't enough to charge the Polaris.
 
 ## B6 - Resetting the Password
 To reset the password of your Benro Polaris
